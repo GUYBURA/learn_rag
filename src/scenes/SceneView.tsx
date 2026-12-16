@@ -6,7 +6,11 @@ import { DocumentsScene } from './DocumentsScene'
 import { FusionScene } from './FusionScene'
 import { PromptScene } from './PromptScene'
 import { RankingScene } from './RankingScene'
+import { RewriteScene } from './RewriteScene'
+import { StripsScene } from './StripsScene'
 import { TokensScene } from './TokensScene'
+import { TriggerScene } from './TriggerScene'
+import { WebSearchScene } from './WebSearchScene'
 import { VectorMapScene } from './VectorMapScene'
 import { VectorStoreScene } from './VectorStoreScene'
 
@@ -35,5 +39,13 @@ export function SceneView({ payload, animate, speed = 1 }: Props) {
       return <PromptScene payload={payload} animate={animate} speed={speed} />
     case 'answer':
       return <AnswerScene payload={payload} animate={animate} speed={speed} />
+    case 'trigger':
+      return <TriggerScene payload={payload} animate={animate} speed={speed} />
+    case 'strips':
+      return <StripsScene payload={payload} animate={animate} speed={speed} />
+    case 'rewrite':
+      return <RewriteScene payload={payload} animate={animate} speed={speed} />
+    case 'web-search':
+      return <WebSearchScene payload={payload} animate={animate} speed={speed} />
   }
 }

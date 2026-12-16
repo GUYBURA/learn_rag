@@ -1,8 +1,24 @@
-import { fail, int, list, oneOf, record, str } from './parse'
+import { fail, int, list, oneOf, record, str, strings } from './parse'
 import answersJson from './source/answers.json'
 import corpusJson from './source/corpus.json'
+import queriesJson from './source/queries.json'
 import questionsJson from './source/questions.json'
-import { PIPELINE_IDS, VERDICTS, type Corpus, type PipelineId, type DocId, type DocKind, type Document, type QueryId, type Question, type ScriptedAnswer, type Span } from './types'
+import webJson from './source/web.json'
+import {
+  PIPELINE_IDS,
+  VERDICTS,
+  type Corpus,
+  type DocId,
+  type DocKind,
+  type Document,
+  type GeneratedQuery,
+  type PipelineId,
+  type QueryId,
+  type Question,
+  type ScriptedAnswer,
+  type Span,
+  type WebPage,
+} from './types'
 
 const DOC_KINDS: readonly DocKind[] = ['manual', 'error-codes', 'warranty', 'products', 'suppliers', 'service', 'app', 'faq', 'ticket']
 
@@ -25,7 +41,25 @@ function parseDocument(raw: unknown, path: string): Document {
   }
 }
 
-function parseSpan(raw: unknown, path: string, documents: ReadonlyMap<DocId, Document>): Span {
+function parseWebPage(raw: unknown, path: string): WebPage {
+  const r = record(raw, path)
+  const text = str(r.text, `${path}.text`)
+  assertBmp(text, `${path}.text`)
+  const site = str(r.site, `${path}.site`)
+  if (!site.endsWith('.example')) fail(`${path}.site`, 'sites are fictional and use the reserved .example domain')
+  return { id: str(r.id, `${path}.id`) as DocId, title: str(r.title, `${path}.title`), site, text }
+}
+
+function parseGenerated(raw: unknown, path: string, questions: ReadonlyMap<QueryId, Question>): GeneratedQuery {
+  const r = record(raw, path)
+  const id = str(r.id, `${path}.id`) as QueryId
+  const from = str(r.from, `${path}.from`) as QueryId
+  if (!questions.has(from)) fail(`${path}.from`, `unknown question ${from}`)
+  if (questions.has(id)) fail(`${path}.id`, `${id} is a question id`)
+  return { id, from, kind: oneOf(r.kind, ['rewrite'] as const, `${path}.kind`), text: str(r.text, `${path}.text`) }
+}
+
+function parseSpan(raw: unknown, path: string, documents: ReadonlyMap<DocId, { text: string }>): Span {
   const r = record(raw, path)
   const docId = str(r.docId, `${path}.docId`) as DocId
   const doc = documents.get(docId) ?? fail(path, `unknown docId ${docId}`)
@@ -50,7 +84,7 @@ function parseNotes(raw: unknown, path: string): Partial<Record<PipelineId, stri
   return Object.fromEntries(Object.entries(r).map(([key, note]) => [key, str(note, `${path}.${key}`)]))
 }
 
-function parseAnswer(raw: unknown, path: string, documents: ReadonlyMap<DocId, Document>): ScriptedAnswer & { fallback: boolean } {
+function parseAnswer(raw: unknown, path: string, documents: ReadonlyMap<DocId, { text: string }>): ScriptedAnswer & { fallback: boolean } {
   const r = record(raw, path)
   const fallback = r.fallback === undefined ? false : r.fallback === true || fail(`${path}.fallback`, 'expected true')
   const requiresEvidence = list(r.requiresEvidence, `${path}.requiresEvidence`).map((s, i) =>
@@ -72,7 +106,7 @@ function parseAnswer(raw: unknown, path: string, documents: ReadonlyMap<DocId, D
 function groupAnswers(
   raw: unknown,
   questions: ReadonlyMap<QueryId, Question>,
-  documents: ReadonlyMap<DocId, Document>,
+  documents: ReadonlyMap<DocId, { text: string }>,
 ): ReadonlyMap<QueryId, readonly ScriptedAnswer[]> {
   const all = list(record(raw, 'answers').answers, 'answers.answers').map((a, i) => parseAnswer(a, `answers.answers[${i}]`, documents))
   byId(all, 'answers.answers')
@@ -99,7 +133,10 @@ function byId<V extends { id: string }>(items: V[], path: string): ReadonlyMap<V
   return map
 }
 
-export function parseCorpus(corpusRaw: unknown, questionsRaw: unknown, answersRaw: unknown): Corpus {
+const NO_WEB = { pages: [], searches: [] }
+const NO_QUERIES = { queries: [] }
+
+export function parseCorpus(corpusRaw: unknown, questionsRaw: unknown, answersRaw: unknown, webRaw: unknown = NO_WEB, queriesRaw: unknown = NO_QUERIES): Corpus {
   const docs = list(record(corpusRaw, 'corpus').documents, 'corpus.documents')
   const documents = byId(
     docs.map((d, i) => parseDocument(d, `corpus.documents[${i}]`)),
@@ -110,7 +147,29 @@ export function parseCorpus(corpusRaw: unknown, questionsRaw: unknown, answersRa
     qs.map((q, i) => parseQuestion(q, `questions.questions[${i}]`, documents)),
     'questions.questions',
   )
-  return { documents, questions, answers: groupAnswers(answersRaw, questions, documents) }
+  const webR = record(webRaw, 'web')
+  const web = byId(
+    list(webR.pages, 'web.pages').map((p, i) => parseWebPage(p, `web.pages[${i}]`)),
+    'web.pages',
+  )
+  for (const id of web.keys()) if (documents.has(id)) fail('web.pages', `${id} is a document id`)
+  const generated = byId(
+    list(record(queriesRaw, 'queries').queries, 'queries.queries').map((q, i) => parseGenerated(q, `queries.queries[${i}]`, questions)),
+    'queries.queries',
+  )
+  const searches = new Map<QueryId, readonly DocId[]>()
+  list(webR.searches, 'web.searches').forEach((raw, i) => {
+    const path = `web.searches[${i}]`
+    const s = record(raw, path)
+    const query = str(s.query, `${path}.query`) as QueryId
+    if (!generated.has(query)) fail(`${path}.query`, `unknown generated query ${query}`)
+    const results = strings(s.results, `${path}.results`) as DocId[]
+    for (const id of results) if (!web.has(id)) fail(`${path}.results`, `unknown web page ${id}`)
+    searches.set(query, results)
+  })
+  // Answer evidence may quote a document or, for an answer written from CRAG's web search, a web page.
+  const quotable = new Map<DocId, { text: string }>([...documents, ...web])
+  return { documents, questions, answers: groupAnswers(answersRaw, questions, quotable), web, generated, searches }
 }
 
-export const corpus: Corpus = parseCorpus(corpusJson, questionsJson, answersJson)
+export const corpus: Corpus = parseCorpus(corpusJson, questionsJson, answersJson, webJson, queriesJson)

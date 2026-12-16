@@ -1,6 +1,7 @@
 import type { Fixtures, PipelineId, Verdict } from '../data/types'
+import type { Action, Thresholds, Zone } from '../retrieval/crag'
 
-export type { PipelineId, Verdict }
+export type { Action, PipelineId, Thresholds, Verdict, Zone }
 
 export type Provenance = 'live' | 'precomputed' | 'scripted'
 
@@ -11,7 +12,8 @@ export type EvidenceCheck = { docTitle: string; quote: string; inContext: boolea
 
 export type PromptPart =
   | { kind: 'instruction'; text: string }
-  | { kind: 'chunk'; id: string; number: number; docTitle: string; text: string }
+  | { kind: 'chunk'; id: string; number: number; docTitle: string; text: string } // a chunk, or a strip of one
+  | { kind: 'web'; id: string; number: number; title: string; site: string; text: string } // a strip of a web page
   | { kind: 'question'; text: string }
 
 export type RankRow = {
@@ -22,13 +24,18 @@ export type RankRow = {
   rank: number
   before?: number // rank in the list this ranking reorders
   matched?: readonly string[] // query terms found in the chunk, for a lexical ranking
+  site?: string // set for a row from a web page
 }
 
-// Where a ranking is cut: rows ranked below `k` go no further. `param` names the control that sets k.
-export type Cut = { k: number; param: string; to: 'llm' | 'fusion' }
+// Where a ranking is cut: rows ranked below `k` go no further, nor do rows scoring under `min`, when set.
+// `param` names what sets k.
+export type Cut = { k: number; param: string; to: 'llm' | 'fusion' | 'evaluator'; min?: { value: number; param: string } }
 
 // What a ranking's scores are computed from, which decides what the scene says about them.
-export type ScoreBasis = 'vectors' | 'terms' | 'cross-encoder' | 'ranks'
+// 'evaluator': the reranker standing in for CRAG's fine-tuned T5 evaluator.
+export type ScoreBasis = 'vectors' | 'terms' | 'cross-encoder' | 'ranks' | 'evaluator'
+
+export type TriggerRow = { id: string; docTitle: string; score: number; zone: Zone }
 
 // A BM25 term. `df`: how many chunks hold it. `code`: a code such as E-42 that tools/ kept as one token.
 export type Term = { text: string; df: number; code: boolean }
@@ -99,6 +106,32 @@ export type StepPayload =
       cut: Cut | null // null: scored, nothing cut yet
       lexical?: Lexical // the query's terms, for a ranking that scores word matches
       reorder?: Reorder // this step may reorder the list it receives
+      unit?: 'chunk' | 'strip' // what a row is; chunk when unset
+    }
+  | {
+      // CRAG's action trigger: every retrieved chunk's evaluator score against the two thresholds, and the action
+      kind: 'trigger'
+      metric: string
+      thresholds: Thresholds
+      rows: readonly TriggerRow[] // best first
+      action: Action
+    }
+  | {
+      // Retrieved chunks decomposed into knowledge strips. Strip offsets are into the chunk's `text`.
+      kind: 'strips'
+      chunks: readonly { id: string; docTitle: string; text: string; strips: readonly { id: string; start: number; end: number }[] }[]
+    }
+  | {
+      // The question rewritten as keywords for a web search engine, registered in data/source/queries.json.
+      kind: 'rewrite'
+      question: string
+      query: { id: string; text: string }
+    }
+  | {
+      // What the web search returned: each page split into the paragraphs CRAG scores as strips
+      kind: 'web-search'
+      query: string
+      pages: readonly { id: string; title: string; site: string; paragraphs: readonly { id: string; text: string }[] }[]
     }
   | {
       kind: 'fusion'
@@ -106,7 +139,8 @@ export type StepPayload =
       lists: readonly FusionList[] // the input rankings, each already cut
       rows: readonly FusionRow[] // the merged list, best first
     }
-  | { kind: 'prompt'; parts: readonly PromptPart[]; chars: number } // chars: length of the prompt text as sent
+  // chars: length of the prompt text as sent. unit: what the passages are, chunk when unset.
+  | { kind: 'prompt'; parts: readonly PromptPart[]; chars: number; unit?: 'chunk' | 'strip' }
   | {
       kind: 'answer'
       tokens: readonly string[] // word pieces from tools/; revealed one at a time, never per character

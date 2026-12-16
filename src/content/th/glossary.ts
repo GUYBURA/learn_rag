@@ -92,6 +92,32 @@ export const GLOSSARY = {
     aliases: ['PCA'],
     text: 'วิธีย่อข้อมูลหลายมิติให้เหลือน้อยมิติ โดยเก็บทิศที่ข้อมูลกระจายมากที่สุดไว้ เว็บนี้ใช้ย่อ vector 384 มิติให้เหลือ 2 มิติเพื่อวาดแผนที่ ระยะบนแผนที่จึงเป็นแค่ภาพประมาณ',
   },
+  crag: {
+    term: 'CRAG',
+    full: 'Corrective Retrieval Augmented Generation',
+    aliases: ['CRAG'],
+    text: 'RAG ที่ตรวจผลค้นก่อนส่งให้ LLM ถ้าผลค้นดีจะคัดเฉพาะส่วนที่เกี่ยว ถ้าแย่จะทิ้งแล้วไปค้นเว็บ ถ้าก้ำกึ่งจะทำทั้งสองทาง เสนอโดย Yan และคณะ ปี 2024',
+  },
+  evaluator: {
+    term: 'evaluator',
+    aliases: ['evaluator'],
+    text: 'โมเดลที่ให้คะแนนว่าข้อความเกี่ยวกับคำถามแค่ไหน งานวิจัย CRAG ฝึก T5-large ขึ้นมาเพื่องานนี้ เว็บนี้ใช้ reranker ตัวเดียวกับหน้า Hybrid แทน คะแนนจึงอยู่ระหว่าง 0 ถึง 1',
+  },
+  threshold: {
+    term: 'threshold',
+    aliases: ['thresholds', 'threshold', 'upper', 'lower'],
+    text: 'เส้นแบ่งคะแนนที่ใช้ตัดสิน CRAG มีสองเส้น ถ้ามี chunk เกิน upper ถือว่าค้นถูก ถ้าทุก chunk ต่ำกว่า lower ถือว่าค้นผิด ระหว่างสองเส้นคือก้ำกึ่ง',
+  },
+  refine: {
+    term: 'refine',
+    aliases: ['refine'],
+    text: 'ขั้นคัดข้อมูลของ CRAG ตัดข้อความเป็น strip ให้คะแนนทีละ strip ทิ้งท่อนที่คะแนนต่ำ แล้วต่อท่อนที่เหลือกลับตามลำดับเดิม LLM จึงได้อ่านแต่ส่วนที่เกี่ยว',
+  },
+  strip: {
+    term: 'strip',
+    aliases: ['strips', 'strip'],
+    text: 'ท่อนข้อความที่เล็กกว่า chunk ในเว็บนี้คือหนึ่งบรรทัดของเอกสาร หรือหนึ่งย่อหน้าของหน้าเว็บ CRAG ให้คะแนนทีละ strip เพื่อเก็บเฉพาะส่วนที่ตอบคำถาม',
+  },
 } as const satisfies Record<string, GlossaryEntry>
 
 export type TermId = keyof typeof GLOSSARY

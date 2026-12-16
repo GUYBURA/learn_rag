@@ -1,7 +1,8 @@
 """build-fixtures: regenerate src/data/generated/ from src/data/source/ and the site's Thai copy.
 
-Everything on screen marked `precomputed` comes from here: chunk spans, BM25 tokens, embeddings, PCA positions
-and reranker scores. It also segments the scripted answers into words for the typing reveal, because the browser
+Everything on screen marked `precomputed` comes from here: chunk spans, BM25 tokens, embeddings, PCA positions,
+reranker scores, and CRAG's knowledge strips with their evaluator scores. Generated queries (data/source/
+queries.json) get the same fixtures as questions. It also segments the scripted answers into words for the typing reveal, because the browser
 never segments Thai, and lists the words of every Thai run the site shows (thai-words.json) so lines wrap only
 between words. The output is deterministic, so a rebuild without source changes yields identical bytes.
 """
@@ -14,9 +15,22 @@ from pathlib import Path
 import numpy as np
 
 from rag_tools.chunking import CHUNK_PARAMS, chunk_spans
-from rag_tools.corpus import GENERATED_DIR, Answer, Document, Question, load_answers, load_documents, load_questions
+from rag_tools.corpus import (
+    GENERATED_DIR,
+    Answer,
+    Document,
+    GeneratedQuery,
+    Question,
+    WebPage,
+    load_answers,
+    load_documents,
+    load_generated_queries,
+    load_questions,
+    load_web,
+)
 from rag_tools.models import EMBEDDING_MODEL, EMBEDDING_REVISION, RERANKER_MODEL, RERANKER_REVISION, Embedder, Reranker
 from rag_tools.projection import Pca2d, fit_pca_2d
+from rag_tools.strips import MIN_CHARS, strip_spans
 from rag_tools.thai_lines import OUTPUT as THAI_WORDS_OUTPUT
 from rag_tools.thai_lines import build_line_words, site_texts
 from rag_tools.thai_tokens import display_tokens, tokenize
@@ -51,8 +65,10 @@ def build_chunks(docs: list[Document], embedder: Embedder) -> tuple[dict[str, li
     return chunks, projections
 
 
-def build_queries(questions: list[Question], embedder: Embedder, projections: dict[str, Pca2d]) -> dict[str, dict]:
-    vectors = embedder.queries([q.text for q in questions])
+def build_queries(
+    queries: list[Question] | list[GeneratedQuery], embedder: Embedder, projections: dict[str, Pca2d]
+) -> dict[str, dict]:
+    vectors = embedder.queries([q.text for q in queries])
     return {
         q.id: {
             "text": q.text,
@@ -60,7 +76,7 @@ def build_queries(questions: list[Question], embedder: Embedder, projections: di
             "xy": {size: _round(pca.project(vector[None, :])[0], XY_DECIMALS) for size, pca in projections.items()},
             "vector": _round(vector, VECTOR_DECIMALS),
         }
-        for q, vector in zip(questions, vectors, strict=True)
+        for q, vector in zip(queries, vectors, strict=True)
     }
 
 
@@ -72,6 +88,25 @@ def build_rerank(questions: list[Question], chunks: list[dict], reranker: Rerank
     }
 
 
+def build_strips(docs: list[Document], chunks: list[dict], pages: list[WebPage]) -> dict[str, list[list[int]]]:
+    """CRAG's knowledge strips of every M chunk and every web page, as offsets into its document or page."""
+    texts = {d.id: d.text for d in docs}
+    strips = {c["id"]: [[s, e] for s, e in strip_spans(texts[c["docId"]], c["start"], c["end"])] for c in chunks}
+    return strips | {p.id: [[s, e] for s, e in strip_spans(p.text, 0, len(p.text))] for p in pages}
+
+
+def build_strip_scores(
+    questions: list[Question], strips: dict[str, list[list[int]]], texts: dict[str, str], reranker: Reranker
+) -> dict[str, dict[str, float]]:
+    """The evaluator's score for every (question, strip) pair. Strip ids are `<chunk or page id>/<index>`."""
+    ids = [f"{source}/{i}" for source, spans in strips.items() for i in range(len(spans))]
+    bodies = [texts[source][s:e] for source, spans in strips.items() for s, e in spans]
+    return {
+        q.id: {sid: round(s, SCORE_DECIMALS) for sid, s in zip(ids, reranker.scores(q.text, bodies), strict=True)}
+        for q in questions
+    }
+
+
 def build_answer_tokens(answers: list[Answer]) -> dict[str, list[str]]:
     return {a.id: display_tokens(a.text) for a in answers}
 
@@ -79,29 +114,46 @@ def build_answer_tokens(answers: list[Answer]) -> dict[str, list[str]]:
 def build() -> dict:
     docs = load_documents()
     questions = load_questions(docs)
-    answers = load_answers(docs, questions)
+    pages, _ = load_web(docs)
+    answers = load_answers(docs, questions, web=pages)
+    generated = load_generated_queries(questions)
     embedder = Embedder()
     chunks, projections = build_chunks(docs, embedder)
-    queries = build_queries(questions, embedder, projections)
-    rerank = build_rerank(questions, chunks["M"], Reranker())
+    queries = build_queries(questions, embedder, projections) | build_queries(generated, embedder, projections)
+    reranker = Reranker()
+    rerank = build_rerank(questions, chunks["M"], reranker)
+    strips = build_strips(docs, chunks["M"], pages)
+    texts = {c["id"]: d.text for d in docs for c in chunks["M"] if c["docId"] == d.id} | {p.id: p.text for p in pages}
+    strip_scores = build_strip_scores(questions, strips, texts, reranker)
     manifest = {
         "embeddingModel": EMBEDDING_MODEL,
         "rerankerModel": RERANKER_MODEL,
         "revisions": {EMBEDDING_MODEL: EMBEDDING_REVISION, RERANKER_MODEL: RERANKER_REVISION},
         "rerankScore": "sigmoid of cross-encoder logit, M chunks only",
+        "strips": f"CRAG knowledge strips: lines of each M chunk and web page, pieces under {MIN_CHARS} chars merged",
+        "stripScores": "the same reranker, as CRAG's evaluator, for every (question, strip) pair",
         "tokenizer": "pythainlp newmm, codes kept whole, thai_stopwords removed",
         "answerTokens": "pythainlp newmm with whitespace kept, joined back they equal the answer text",
         "chunkParams": {size: {"size": p.size, "overlap": p.overlap} for size, p in CHUNK_PARAMS.items()},
         "versions": {pkg: version(pkg) for pkg in ("sentence-transformers", "transformers", "torch", "pythainlp")},
     }
     answer_tokens = build_answer_tokens(answers)
-    return {"manifest": manifest, "chunks": chunks, "queries": queries, "rerank": rerank, "answerTokens": answer_tokens}
+    return {
+        "manifest": manifest,
+        "chunks": chunks,
+        "queries": queries,
+        "rerank": rerank,
+        "strips": strips,
+        "stripScores": strip_scores,
+        "answerTokens": answer_tokens,
+    }
 
 
 def to_json(obj: object, depth: int = 0) -> str:
-    """Readable diffs: structure is indented, each record (chunk, query, score table, token list) sits on one line."""
-    tokens = isinstance(obj, list) and all(isinstance(x, str) for x in obj)
-    compact = depth >= 3 or (depth == 2 and (isinstance(obj, dict) or tokens))
+    """Readable diffs: structure is indented, each record (chunk, query, score table, token list, strip list) sits on
+    one line."""
+    record = isinstance(obj, dict) or (isinstance(obj, list) and all(isinstance(x, (str, list)) for x in obj))
+    compact = depth >= 3 or (depth == 2 and record)
     if compact or not isinstance(obj, (dict, list)):
         return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
     pad, inner = "  " * depth, "  " * (depth + 1)
@@ -122,7 +174,11 @@ def main() -> None:
     data = build()
     write(OUTPUT, data)
     counts = ", ".join(f"{size}={len(rows)}" for size, rows in data["chunks"].items())
-    print(f"wrote {OUTPUT} (chunks {counts}; queries {len(data['queries'])}; answers {len(data['answerTokens'])})")
+    strips = sum(len(s) for s in data["strips"].values())
+    print(
+        f"wrote {OUTPUT} (chunks {counts}; queries {len(data['queries'])}; strips {strips}; "
+        f"answers {len(data['answerTokens'])})"
+    )
     words = build_line_words(site_texts(data))
     write(THAI_WORDS_OUTPUT, words)
     print(f"wrote {THAI_WORDS_OUTPUT} ({len(words['runs'])} Thai runs)")

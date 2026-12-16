@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { fixtures } from '../../data/fixtures'
+import { CORRECTIVE_STEP_IDS, corrective } from '../../pipelines/corrective'
 import { hybrid, HYBRID_STEP_IDS } from '../../pipelines/hybrid'
 import { naive, NAIVE_STEP_IDS } from '../../pipelines/naive'
+import { correctiveContent } from './corrective'
 import { countWords } from './explain'
 import { GLOSSARY, glossSegments, type TermId } from './glossary'
 import { hybridContent } from './hybrid'
@@ -15,6 +17,27 @@ describe('Thai explanations', () => {
 
   it('cover every Hybrid step', () => {
     expect(Object.keys(hybridContent).sort()).toEqual([...HYBRID_STEP_IDS].sort())
+  })
+
+  it('cover every Corrective step', () => {
+    expect(Object.keys(correctiveContent).sort()).toEqual([...CORRECTIVE_STEP_IDS].sort())
+  })
+
+  it.each(CORRECTIVE_STEP_IDS)('corrective %s: what and why stay within 80 words', (id) => {
+    const { what, why } = correctiveContent[id]
+    expect(countWords(`${what} ${why}`)).toBeLessThanOrEqual(80)
+  })
+
+  it('reads input and output from every real Corrective step payload, on every branch', () => {
+    for (const q of fixtures.questions.keys()) {
+      for (const t of [corrective.defaultParams, { lower: 0, upper: 0.01 }, { lower: 0, upper: 0.99 }, { lower: 0.98, upper: 0.99 }]) {
+        for (const step of corrective.run(q, t, fixtures).steps) {
+          const io = correctiveContent[step.id as keyof typeof correctiveContent].io(step.payload)
+          expect(io.input.length).toBeGreaterThan(0)
+          expect(io.output.length).toBeGreaterThan(0)
+        }
+      }
+    }
   })
 
   it.each(NAIVE_STEP_IDS)('naive %s: what and why stay within 80 words', (id) => {
@@ -59,10 +82,10 @@ describe('Thai explanations', () => {
 
 describe('glossary', () => {
   const ids = Object.keys(GLOSSARY) as TermId[]
-  const prose = [...Object.values(naiveContent), ...Object.values(hybridContent)].flatMap((e) => [e.what, e.why])
+  const prose = [...Object.values(naiveContent), ...Object.values(hybridContent), ...Object.values(correctiveContent)].flatMap((e) => [e.what, e.why])
   const linked = (texts: readonly string[]) => new Set(glossSegments(texts).flat().flatMap((s) => (typeof s === 'string' ? [] : [s.termId])))
 
-  it('every term is met, and so can be opened, in the explanations of Naive or Hybrid', () => {
+  it('every term is met, and so can be opened, in the explanations of a pipeline', () => {
     const found = new Set(prose.flatMap((text) => [...linked([text])]))
     expect(ids.filter((id) => !found.has(id))).toEqual([])
   })

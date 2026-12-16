@@ -3,19 +3,20 @@
 // Set LESSON_REPORT=1 to print the measured ranks and scores.
 
 import { describe, expect, it } from 'vitest'
-import type { Trace } from '../engine/types'
-import { CONTEXT_CHUNKS } from '../pipelines/generate'
+import type { Action, PayloadKind, PayloadOf, Trace } from '../engine/types'
+import { corrective, DEFAULT_THRESHOLDS, STRIP_FILTER } from '../pipelines/corrective'
+import { CONTEXT_CHUNKS, PROMPT_INSTRUCTION } from '../pipelines/generate'
 import { hybrid, PER_RETRIEVER_RANGE, RRF_K_RANGE } from '../pipelines/hybrid'
 import { naive } from '../pipelines/naive'
 import { cosine } from '../retrieval/cosine'
 import { rankByScore, type Ranked } from '../retrieval/rank'
-import { fixtures, getQuery, getRerankScores } from './fixtures'
-import type { Chunk, ChunkId, Question, Span } from './types'
+import { fixtures, getQuery, getRerankScores, getStripScore, getStrips } from './fixtures'
+import type { Chunk, ChunkId, Question, Span, Strip } from './types'
 
 // The chunks that reach the LLM by default (Naive's top-k, Hybrid's cut): the lessons below must hold there.
 const CONTEXT = CONTEXT_CHUNKS
 const PER_RETRIEVER = [5, 10] // Hybrid "results per retriever" values the lesson must hold for
-const LOW_RERANK = 0.15 // below this the reranker calls a chunk irrelevant; CRAG thresholds come in Phase 3
+const LOW_RERANK = DEFAULT_THRESHOLDS.lower // below this the reranker calls a chunk irrelevant: CRAG's default lower
 
 const chunks = fixtures.chunks.M
 const byId = new Map(chunks.map((c) => [c.id, c]))
@@ -206,27 +207,129 @@ describe('lesson: themes (about the whole corpus; top-k cannot cover it)', () =>
   })
 })
 
+// Corrective at its default thresholds. Each lesson below is what the learner sees on /rag/corrective with nothing
+// dragged; the thresholds were read off these scores, so these tests also pin down why the defaults are where they are.
+describe('lesson: Corrective (the evaluator decides before the LLM sees anything)', () => {
+  const step = <K extends PayloadKind>(t: Trace, id: string, kind: K): PayloadOf<K> => {
+    const p = t.steps.find((s) => s.id === id)?.payload
+    if (p?.kind !== kind) throw new Error(`step ${id} has no ${kind} payload`)
+    return p as PayloadOf<K>
+  }
+  const crag = (q: string) => corrective.run(q, DEFAULT_THRESHOLDS, fixtures)
+  const outcome = (t: Trace) => {
+    const a = step(t, 'generate', 'answer')
+    return { action: step(t, 'decide', 'trigger').action, answer: fixtures.answers.get(t.queryId as Question['id'])?.find((x) => x.text === a.tokens.join(''))?.id }
+  }
+  const evaluatorScores = (q: string) => step(crag(q), 'evaluate', 'ranking').rows.map((r) => r.score)
+  const goldStrip = (q: string, docId: string) =>
+    chunks.filter(holdsAny(question(q).gold)).flatMap((c) => getStrips(fixtures, c.id)).find((s) => s.docId === docId && question(q).gold.some((g) => s.start <= g.start && g.end <= s.end)) as Strip
+
+  // [question, default action, answer the learner sees]
+  const table: [string, Action, string][] = [
+    ['battery', 'correct', 'battery-all-modes'],
+    ['error-code', 'ambiguous', 'error-code-e42'],
+    ['not-in-corpus', 'incorrect', 'not-in-corpus-web'],
+    ['multi-hop', 'correct', 'multi-hop-half'],
+    ['themes', 'incorrect', 'themes-fallback'],
+  ]
+  it.each(table)('%s takes the %s branch and answers with %s', (q, action, answer) => {
+    log(`corrective ${q}`, { scores: evaluatorScores(q).map((s) => s.toFixed(4)) })
+    expect(outcome(crag(q))).toEqual({ action, answer })
+  })
+
+  it('the default thresholds sit between the real scores that set them', () => {
+    const best = (q: string) => Math.max(...evaluatorScores(q))
+    const goldChunk = (q: string) => Math.max(...chunks.filter(holdsAny(question(q).gold)).map((c) => getRerankScores(fixtures, q).get(c.id) as number))
+    // lower: above every chunk retrieved for not-in-corpus, below the E-42 chunk, so error-code is not discarded
+    expect(best('not-in-corpus')).toBeLessThan(DEFAULT_THRESHOLDS.lower)
+    expect(goldChunk('error-code')).toBeGreaterThan(DEFAULT_THRESHOLDS.lower)
+    // upper: above the ticket the evaluator wrongly prefers for E-42, below the answer chunks of battery and multi-hop
+    expect(best('error-code')).toBeLessThan(DEFAULT_THRESHOLDS.upper)
+    expect(goldChunk('battery')).toBeGreaterThan(DEFAULT_THRESHOLDS.upper)
+    expect(goldChunk('multi-hop')).toBeGreaterThan(DEFAULT_THRESHOLDS.upper)
+  })
+
+  it('error-code: refine keeps the E-42 strip and filters out the E-24 FAQ strip that misleads Naive', () => {
+    const q = question('error-code')
+    const gold = goldStrip('error-code', 'error-codes')
+    const decoy = chunks.filter(holdsAny(q.decoy)).flatMap((c) => getStrips(fixtures, c.id)).filter((s) => q.decoy.some((d) => s.start <= d.start && d.end <= s.end))
+    const score = (s: Strip) => getStripScore(fixtures, q.id, s.id)
+    log('error-code strips', { gold: score(gold), decoys: decoy.map(score) })
+    expect(score(gold)).toBeGreaterThanOrEqual(STRIP_FILTER.min)
+    expect(decoy.length).toBeGreaterThan(0)
+    for (const d of decoy) expect(score(d)).toBeLessThan(STRIP_FILTER.min)
+    const prompt = step(crag(q.id), 'prompt', 'prompt').parts.map((p) => ('id' in p ? p.id : p.kind))
+    expect(prompt).toContain(gold.id)
+    for (const d of decoy) expect(prompt).not.toContain(d.id)
+  })
+
+  it('not-in-corpus: Naive answers from irrelevant chunks; CRAG discards them all and answers from the web', () => {
+    const plain = naive.run('not-in-corpus', naive.defaultParams, fixtures).steps.at(-1)?.payload
+    expect(plain?.kind === 'answer' && plain.verdict).toBe('wrong')
+    // The Naive prompt has no "say you don't know" line, on purpose: that is not the fix CRAG is compared with.
+    expect(PROMPT_INSTRUCTION).not.toMatch(/ไม่รู้|ไม่ทราบ|ไม่มีข้อมูล/)
+    const t = crag('not-in-corpus')
+    expect(step(t, 'prompt', 'prompt').parts.filter((p) => p.kind === 'chunk')).toEqual([])
+    expect(step(t, 'prompt', 'prompt').parts.filter((p) => p.kind === 'web').length).toBeGreaterThan(0)
+    expect(step(t, 'generate', 'answer').verdict).toBe('correct')
+  })
+
+  it('multi-hop and themes: no threshold makes CRAG answer fully, as the evaluator scores relevance one piece at a time', () => {
+    const best = new Map<string, Set<string>>()
+    for (const q of ['multi-hop', 'themes']) {
+      const seen = new Set<string>()
+      for (let lo = 0; lo < 100; lo++) {
+        for (let hi = lo + 1; hi <= 100; hi++) seen.add(step(corrective.run(q, { lower: lo / 100, upper: hi / 100 }, fixtures), 'generate', 'answer').verdict)
+      }
+      best.set(q, seen)
+    }
+    expect([...(best.get('multi-hop') ?? [])].sort()).toEqual(['none', 'partial'])
+    expect([...(best.get('themes') ?? [])]).toEqual(['none'])
+  })
+})
+
 describe('scripted answers stay honest at every setting', () => {
-  // A fallback note says nothing in the context answers the question. That must be true wherever it shows, or
-  // the learner is told evidence is missing while it sits in the prompt.
-  it('the fallback is chosen only when no gold evidence reached the LLM', () => {
-    const shown: string[] = []
-    const check = (where: string, t: Trace) => {
+  // Every trace a learner can reach, per question: Naive at every chunk size and top-k, Hybrid at every control
+  // value, Corrective at every pair of thresholds.
+  function* traces(q: string): Generator<[string, Trace]> {
+    for (const chunkSize of ['S', 'M', 'L'] as const) {
+      for (let topK = 1; topK <= 8; topK++) yield [`naive ${chunkSize} top-${topK}`, naive.run(q, { chunkSize, topK }, fixtures)]
+    }
+    for (let n = PER_RETRIEVER_RANGE.min; n <= PER_RETRIEVER_RANGE.max; n++) {
+      for (let rrfK = RRF_K_RANGE.min; rrfK <= RRF_K_RANGE.max; rrfK++) {
+        for (const rerank of [false, true]) yield [`hybrid n=${n} k=${rrfK} rerank=${rerank}`, hybrid.run(q, { perRetriever: n, rrfK, rerank }, fixtures)]
+      }
+    }
+    for (let lo = 0; lo < 100; lo++) {
+      for (let hi = lo + 1; hi <= 100; hi++) yield [`corrective ${lo / 100}/${hi / 100}`, corrective.run(q, { lower: lo / 100, upper: hi / 100 }, fixtures)]
+    }
+  }
+
+  // Notes that say how much of the corpus the LLM saw, checked against the gold spans really in the prompt.
+  // themes-one-ticket once showed for Naive S top-6 to top-8 with two tickets in the prompt.
+  const sees: Record<string, (spans: readonly Span[]) => boolean> = {
+    'themes-one-ticket': (spans) => spans.length === 1,
+    'themes-two-tickets': (spans) => spans.length === 2,
+    'themes-one-month': (spans) => new Set(spans.map((s) => s.docId)).size === 1,
+    'themes-january': (spans) => spans.every((s) => s.docId === 'tickets-jan'),
+  }
+
+  // A fallback note says nothing in the context answers the question. That must be true wherever it shows, or the
+  // learner is told evidence is missing while it sits in the prompt. Not-in-corpus has no gold, so it cannot fail.
+  it.each([...fixtures.questions.keys()])('%s: the fallback shows only with no gold evidence, and every note on what was seen is true', (q) => {
+    const wrong: string[] = []
+    const answers = fixtures.answers.get(q) ?? []
+    const fallback = answers.at(-1)
+    for (const [where, t] of traces(q)) {
       const p = t.steps.at(-1)?.payload
       if (p?.kind !== 'answer') throw new Error('the last step is not an answer')
-      const fallback = fixtures.answers.get(t.queryId as Question['id'])?.at(-1)
-      if (fallback && p.tokens.join('') === fallback.text && p.gold.some((g) => g.inContext)) shown.push(where)
+      const shown = answers.find((a) => a.text === p.tokens.join(''))
+      if (!shown) throw new Error(`${where}: the answer shown is not a scripted answer of ${q}`)
+      const seen = question(q).gold.filter((_, i) => p.gold[i]?.inContext)
+      if (shown === fallback && seen.length > 0) wrong.push(`${where}: fallback with gold in context`)
+      const claim = sees[shown.id]
+      if (claim && !claim(seen)) wrong.push(`${where}: ${shown.id} with ${seen.length} gold spans in context`)
     }
-    for (const q of fixtures.questions.keys()) {
-      for (const chunkSize of ['S', 'M', 'L'] as const) {
-        for (let topK = 1; topK <= 8; topK++) check(`naive ${q} ${chunkSize} top-${topK}`, naive.run(q, { chunkSize, topK }, fixtures))
-      }
-      for (let n = PER_RETRIEVER_RANGE.min; n <= PER_RETRIEVER_RANGE.max; n++) {
-        for (let rrfK = RRF_K_RANGE.min; rrfK <= RRF_K_RANGE.max; rrfK++) {
-          for (const rerank of [false, true]) check(`hybrid ${q} n=${n} k=${rrfK} rerank=${rerank}`, hybrid.run(q, { perRetriever: n, rrfK, rerank }, fixtures))
-        }
-      }
-    }
-    expect(shown).toEqual([])
+    expect(wrong).toEqual([])
   })
 })

@@ -2,18 +2,28 @@ import { motion } from 'motion/react'
 import { TypeTag } from '../components/badges'
 import { chunkLayoutId, formatInt, useTempo, type SceneProps } from './motion'
 
+const count1 = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
+
 // The whole prompt, exactly as the LLM receives it: instruction, every chunk in full, then the question.
 export function PromptScene({ payload, animate, speed }: SceneProps<'prompt'>) {
   const { fade, secs } = useTempo(animate, speed)
   const layout = { duration: animate ? secs(0.5) : 0 }
   const chunks = payload.parts.filter((p) => p.kind === 'chunk').length
+  const web = payload.parts.filter((p) => p.kind === 'web').length
+  const strips = payload.unit === 'strip'
+  const count =
+    chunks + web === 0
+      ? 'ไม่มีข้อความใดผ่านเข้ามา LLM ได้แค่คำสั่งกับคำถาม'
+      : [chunks > 0 ? `${count1(chunks, strips ? 'strip' : 'chunk')}${strips ? ' จากเอกสาร' : ''}` : '', web > 0 ? `${count1(web, 'strip')} จากเว็บ` : '']
+          .filter(Boolean)
+          .join(' + ')
 
   return (
     <div>
       <p className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute">
         <TypeTag type="llm">prompt ที่ส่งให้ LLM</TypeTag>
         <span>
-          {chunks} chunks · prompt ยาว {formatInt(payload.chars)} ตัวอักษร
+          {count} · prompt ยาว {formatInt(payload.chars)} ตัวอักษร
         </span>
       </p>
       <div className="space-y-3 rounded-md border border-line bg-faint p-3 sm:p-4" data-testid="prompt">
@@ -23,6 +33,25 @@ export function PromptScene({ payload, animate, speed }: SceneProps<'prompt'>) {
               <p key="instruction" className="text-[15px]">
                 {part.text}
               </p>
+            )
+          }
+          if (part.kind === 'web') {
+            return (
+              <motion.section
+                key={part.id}
+                transition={{ opacity: { delay: secs(i * 0.15), duration: secs(0.3) } }}
+                initial={fade ? { opacity: 0 } : false}
+                animate={{ opacity: 1 }}
+                data-strip={part.id}
+                className="rounded-md border border-line border-l-4 border-l-external bg-white px-3 py-2"
+              >
+                <h3 className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
+                  <TypeTag type="external">[{part.number}]</TypeTag>
+                  <span className="font-semibold">{part.title}</span>
+                  <span className="text-[13px] text-mute">{part.site}</span>
+                </h3>
+                <p className="whitespace-pre-wrap text-[15px] leading-[1.75]">{part.text}</p>
+              </motion.section>
             )
           }
           if (part.kind === 'question') {

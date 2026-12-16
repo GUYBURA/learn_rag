@@ -56,10 +56,31 @@ export type ScriptedAnswer = {
   requiresEvidence: readonly Span[]
 }
 
+// A scripted web search result. Not part of the corpus: only CRAG's web search returns it. Its id shares the DocId
+// space so answer evidence can quote it. Every site is fictional (.example).
+export type WebPage = {
+  id: DocId
+  title: string
+  site: string
+  text: string
+}
+
+// A query an LLM would write mid-pipeline, such as CRAG's rewrite for web search. Scripted, and registered in
+// data/source/ so tools/ builds its fixtures like a question's.
+export type GeneratedQuery = {
+  id: QueryId
+  from: QueryId // the question it was written from
+  kind: 'rewrite'
+  text: string
+}
+
 export type Corpus = {
   documents: ReadonlyMap<DocId, Document>
   questions: ReadonlyMap<QueryId, Question>
   answers: ReadonlyMap<QueryId, readonly ScriptedAnswer[]> // in priority order, fallback last
+  web: ReadonlyMap<DocId, WebPage>
+  generated: ReadonlyMap<QueryId, GeneratedQuery>
+  searches: ReadonlyMap<QueryId, readonly DocId[]> // the pages a generated query returns, in order
 }
 
 export type Point2d = readonly [number, number]
@@ -87,6 +108,19 @@ export type QueryFixture = {
 
 export type ChunkParams = { size: number; overlap: number } // target characters per chunk, shared with the previous one
 
+export type StripId = Brand<string, 'StripId'>
+
+// A knowledge strip for CRAG's refinement: one line of an M chunk or of a web page (tools/strips.py).
+// Offsets are into the document or page `docId`, so evidence spans can be checked against strips as against chunks.
+export type Strip = {
+  id: StripId // `<source>/<index>`
+  source: string // the chunk id or web page id it was cut from
+  docId: DocId
+  start: number
+  end: number
+  text: string
+}
+
 export type Fixtures = Corpus & {
   embeddingModel: string
   rerankerModel: string
@@ -95,6 +129,9 @@ export type Fixtures = Corpus & {
   queries: ReadonlyMap<QueryId, QueryFixture>
   // bge-reranker-v2-m3 relevance in [0, 1] for every (query, M chunk) pair
   rerank: ReadonlyMap<QueryId, ReadonlyMap<ChunkId, number>>
+  strips: ReadonlyMap<string, readonly Strip[]> // by source: every M chunk and every web page
+  // the same reranker as CRAG's evaluator, for every (question, strip) pair
+  stripScores: ReadonlyMap<QueryId, ReadonlyMap<StripId, number>>
   // newmm word pieces of each scripted answer, for the typing reveal; joined they equal the answer text
   answerTokens: ReadonlyMap<string, readonly string[]>
 }

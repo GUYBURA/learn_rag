@@ -4,14 +4,18 @@
 import type { Chunk, Fixtures, PipelineId, QueryId, ScriptedAnswer, Span } from '../data/types'
 import type { EvidenceCheck, PromptPart, StepPayload } from '../engine/types'
 
+// What a prompt is built from: a chunk, or one of CRAG's strips of a chunk or of a web page. Offsets are into the
+// document or page `docId`, so evidence is checked the same way for all of them.
+export type Passage = Pick<Chunk, 'docId' | 'start' | 'end' | 'text'> & { id: string }
+
 export const PROMPT_INSTRUCTION = 'ใช้ข้อมูลต่อไปนี้ตอบคำถาม'
 // Chunks that reach the LLM by default, in every pipeline, so their answers compare on the same amount of text.
 // Naive's top-k starts here; lessons.test.ts checks the question table at this value.
 export const CONTEXT_CHUNKS = 2
 
-// True when the chunks, read together, hold every character of the span. Neighbouring chunks of the same
+// True when the passages, read together, hold every character of the span. Neighbouring passages of the same
 // document can share a span between them, as the LLM reads them side by side.
-export function inContext(span: Span, context: readonly Chunk[]): boolean {
+export function inContext(span: Span, context: readonly Passage[]): boolean {
   const pieces = context
     .filter((c) => c.docId === span.docId)
     .map((c) => [c.start, c.end] as const)
@@ -25,38 +29,56 @@ export function inContext(span: Span, context: readonly Chunk[]): boolean {
   return covered >= span.end
 }
 
-export function chooseAnswer(answers: readonly ScriptedAnswer[], context: readonly Chunk[]): ScriptedAnswer {
+export function chooseAnswer(answers: readonly ScriptedAnswer[], context: readonly Passage[]): ScriptedAnswer {
   const chosen = answers.find((a) => a.requiresEvidence.every((s) => inContext(s, context)))
   if (!chosen) throw new Error(`no fallback among answers ${answers.map((a) => a.id).join(', ')}`)
   return chosen
 }
 
+// The title of a document, or of a web page that CRAG's web search returned.
 export function docTitle(data: Fixtures, docId: string): string {
-  const doc = data.documents.get(docId as Chunk['docId'])
+  const doc = data.documents.get(docId as Chunk['docId']) ?? data.web.get(docId as Chunk['docId'])
   if (!doc) throw new Error(`unknown document ${docId}`)
   return doc.title
 }
 
 // The prompt as one string, the form an LLM API would receive. The scene draws the same parts with the same labels.
 export function promptText(parts: readonly PromptPart[]): string {
-  return parts
-    .map((p) => (p.kind === 'instruction' ? p.text : p.kind === 'chunk' ? `[${p.number}] ${p.docTitle}\n${p.text}` : `คำถาม: ${p.text}`))
-    .join('\n\n')
+  const text = (p: PromptPart) => {
+    switch (p.kind) {
+      case 'instruction':
+        return p.text
+      case 'chunk':
+        return `[${p.number}] ${p.docTitle}\n${p.text}`
+      case 'web':
+        return `[${p.number}] ${p.title} (${p.site})\n${p.text}`
+      case 'question':
+        return `คำถาม: ${p.text}`
+    }
+  }
+  return parts.map(text).join('\n\n')
 }
 
-export function buildPrompt(question: string, context: readonly Chunk[], data: Fixtures): Extract<StepPayload, { kind: 'prompt' }> {
-  const parts: PromptPart[] = [
-    { kind: 'instruction', text: PROMPT_INSTRUCTION },
-    ...context.map((c, i): PromptPart => ({ kind: 'chunk', id: c.id, number: i + 1, docTitle: docTitle(data, c.docId), text: c.text })),
-    { kind: 'question', text: question },
-  ]
-  return { kind: 'prompt', parts, chars: promptText(parts).length }
+export function buildPrompt(
+  question: string,
+  context: readonly Passage[],
+  data: Fixtures,
+  unit: 'chunk' | 'strip' = 'chunk',
+): Extract<StepPayload, { kind: 'prompt' }> {
+  const part = (c: Passage, i: number): PromptPart => {
+    const page = data.web.get(c.docId)
+    return page
+      ? { kind: 'web', id: c.id, number: i + 1, title: page.title, site: page.site, text: c.text }
+      : { kind: 'chunk', id: c.id, number: i + 1, docTitle: docTitle(data, c.docId), text: c.text }
+  }
+  const parts: PromptPart[] = [{ kind: 'instruction', text: PROMPT_INSTRUCTION }, ...context.map(part), { kind: 'question', text: question }]
+  return { kind: 'prompt', parts, chars: promptText(parts).length, ...(unit === 'strip' && { unit }) }
 }
 
 export function generate(
   pipeline: PipelineId,
   queryId: string,
-  context: readonly Chunk[],
+  context: readonly Passage[],
   data: Fixtures,
   llmCalls: number,
 ): Extract<StepPayload, { kind: 'answer' }> {

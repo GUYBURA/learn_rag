@@ -25,10 +25,24 @@ const BASIS: Record<ScoreBasis, string> = {
   terms: 'BM25 ให้คะแนนจากคำที่ตรงกับคำถามเท่านั้น คำที่มีในไม่กี่ chunk (idf สูง) มีน้ำหนักมาก',
   'cross-encoder': 'reranker อ่านคำถามคู่กับ chunk ทีละคู่ คะแนนเป็นค่า 0 ถึง 1 คำนวณไว้ล่วงหน้าทุกคู่',
   ranks: 'คะแนน RRF คิดจากอันดับในแต่ละลิสต์ ไม่ใช่จากคะแนนเดิม',
+  evaluator:
+    'evaluator ในเว็บนี้คือ reranker ตัวเดียวกับหน้า Hybrid ไม่ใช่ T5-large ที่ fine-tune ไว้ในงานวิจัย CRAG อ่านคำถามคู่กับข้อความทีละคู่ ให้คะแนน 0 ถึง 1 คำนวณไว้ล่วงหน้าทุกคู่',
 }
 
-const cutBand = (cut: Cut) => (cut.to === 'llm' ? `${cut.param} = ${cut.k}: ใต้เส้นนี้ LLM ไม่เห็น` : `${cut.param} = ${cut.k}: ใต้เส้นนี้ไม่ได้ไปต่อที่ RRF`)
-const kept = (cut: Cut) => (cut.to === 'llm' ? 'ส่งต่อให้ LLM' : 'ไปต่อที่ RRF')
+const DESTINATION: Record<Cut['to'], { band: string; kept: string }> = {
+  llm: { band: 'ใต้เส้นนี้ LLM ไม่เห็น', kept: 'ส่งต่อให้ LLM' },
+  fusion: { band: 'ใต้เส้นนี้ไม่ได้ไปต่อที่ RRF', kept: 'ไปต่อที่ RRF' },
+  evaluator: { band: 'ใต้เส้นนี้ไม่ได้ไปให้ evaluator ตรวจ', kept: 'ไปให้ evaluator ตรวจ' },
+}
+
+const cutRule = (cut: Cut) => `${cut.min ? `${cut.min.param} ${cut.min.value.toFixed(2)} และ ` : ''}${cut.param} = ${cut.k}`
+const cutBand = (cut: Cut) => `${cutRule(cut)}: ${DESTINATION[cut.to].band}`
+const isDropped = (cut: Cut | null, row: { score: number; rank: number }) => cut !== null && (row.rank > cut.k || (cut.min !== undefined && row.score < cut.min.value))
+function dropReason(cut: Cut, row: { score: number; rank: number }): string {
+  return cut.min && row.score < cut.min.value
+    ? `ตัดออก: คะแนนต่ำกว่า ${cut.min.param} ${cut.min.value.toFixed(2)}`
+    : `ตัดออก: อันดับ ${row.rank} เกิน ${cut.param} = ${cut.k}`
+}
 
 function Lexical({ lexical }: { lexical: NonNullable<PayloadOf<'ranking'>['lexical']> }) {
   return (
@@ -52,10 +66,16 @@ function Lexical({ lexical }: { lexical: NonNullable<PayloadOf<'ranking'>['lexic
 // screen, hollow and muted, with the reason they were dropped.
 export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>) {
   const { fade, move, secs } = useTempo(animate, speed)
-  const { lo, hi } = scoreAxis(payload.rows.map((r) => r.score))
-  const at = (score: number) => `${((score - lo) / (hi - lo)) * 100}%`
   const { cut, reorder, lexical } = payload
+  const floor = cut?.min // a score cut, drawn as a line on the axis, which is widened to hold it
+  const { lo, hi } = scoreAxis([...payload.rows.map((r) => r.score), ...(floor ? [floor.value] : [])])
+  const at = (score: number) => `${((score - lo) / (hi - lo)) * 100}%`
+  const unit = payload.unit ?? 'chunk'
   const scoring = cut === null && reorder === undefined // bars grow only when the scores themselves are the news
+  // The band sits above the first dropped row. Rows are best first, and a row is dropped for its rank or its score,
+  // so every row after it is dropped too.
+  const firstDropped = payload.rows.find((r) => isDropped(cut, r))?.id
+  const droppedCount = payload.rows.filter((r) => isDropped(cut, r)).length
   // A reorder plays in place: rows land in the order they arrived in, then re-sort by the new scores. The first
   // render shows the arrival order; an effect settles it, so the resting picture depends on the payload alone.
   const reordering = animate && reorder?.on === true
@@ -84,25 +104,30 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
           {lo !== 0 ? ' ความยาวเส้นจึงไม่ได้เป็นสัดส่วนกับคะแนน ให้ดูอันดับเป็นหลัก' : ''}
         </span>
       </p>
-      <div className="relative max-h-[34rem] overflow-y-auto border-t-[1.5px] border-ink" tabIndex={0} aria-label="chunks เรียงตามคะแนน">
+      <div className="relative max-h-[34rem] overflow-y-auto border-t-[1.5px] border-ink" tabIndex={0} aria-label={`${unit} เรียงตามคะแนน`}>
         <div
           aria-hidden="true"
           className="sticky top-0 z-10 hidden grid-cols-[minmax(0,340px)_1fr_64px] gap-4 bg-white py-0.5 text-[12px] tabular-nums text-mute md:grid"
         >
           <span />
-          <span className="flex justify-between">
+          <span className="relative flex justify-between">
             <span>{lo.toFixed(2)}</span>
+            {floor && (
+              <span className="absolute -translate-x-1/2 font-semibold text-accent" style={{ left: at(floor.value) }}>
+                {floor.value.toFixed(2)}
+              </span>
+            )}
             <span>{hi.toFixed(2)}</span>
           </span>
           <span />
         </div>
         <ol>
           {rows.map((row, i) => {
-            const dropped = cut !== null && row.rank > cut.k
+            const dropped = isDropped(cut, row)
             const changing = fade && cut !== null && dropped // this step's change: a kept-looking row becomes dropped
             return (
               <li key={row.id}>
-                {cut !== null && row.rank === cut.k + 1 && (
+                {cut !== null && row.id === firstDropped && (
                   <motion.div
                     initial={fade ? { opacity: 0 } : false}
                     animate={{ opacity: 1 }}
@@ -111,7 +136,10 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
                     data-testid="cut"
                   >
                     <span>{cutBand(cut)}</span>
-                    <span className="hidden sm:inline">ตัดทิ้ง {payload.rows.length - cut.k} chunks</span>
+                    <span className="hidden sm:inline">
+                      ตัดทิ้ง {droppedCount} {unit}
+                      {droppedCount > 1 ? 's' : ''}
+                    </span>
                   </motion.div>
                 )}
                 <motion.div
@@ -126,7 +154,14 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
                 >
                   <div className="col-span-2 min-w-0 text-[14px] leading-[1.6] md:col-span-1">
                     <span className="block truncate">
-                      {settled ? row.rank : (row.before ?? row.rank)}. {row.docTitle} <span className="text-[12px] text-mute">{row.id}</span>
+                      {settled ? row.rank : (row.before ?? row.rank)}.{' '}
+                      {row.site !== undefined && (
+                        <>
+                          <TypeIcon type="external" className="mr-1 inline align-[-1px]" />
+                          <span className="sr-only">จากเว็บ </span>
+                        </>
+                      )}
+                      {row.docTitle} <span className="text-[12px] text-mute">{row.site ?? row.id}</span>
                       {row.before !== undefined && (
                         <span className="ml-1.5 text-[12px] text-mute" data-testid="before">
                           {row.before === row.rank ? `เดิม #${row.before}` : `เดิม #${row.before} ${row.before > row.rank ? '↑' : '↓'}`}
@@ -140,7 +175,7 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
                         animate={{ opacity: 1 }}
                         transition={{ delay: secs(0.3), duration: secs(0.3) }}
                       >
-                        ตัดออก: อันดับ {row.rank} เกิน {cut.param} = {cut.k}
+                        {dropReason(cut, row)}
                       </motion.span>
                     ) : row.matched ? (
                       <span className="flex flex-wrap items-center gap-1 py-0.5 text-[12px] text-mute">
@@ -154,6 +189,15 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
                     )}
                   </div>
                   <div className="relative h-[22px]" aria-hidden="true">
+                    {floor && (
+                      <motion.span
+                        className="absolute inset-y-0 w-[2px] -translate-x-1/2 bg-accent"
+                        style={{ left: at(floor.value) }}
+                        initial={fade ? { opacity: 0 } : false}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: secs(0.4) }}
+                      />
+                    )}
                     <motion.i
                       className="absolute top-[10px] left-0 h-[2px]"
                       initial={
@@ -192,7 +236,8 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
       </div>
       <p className="mt-2 text-[13px] text-mute">
         <TypeIcon type="score" className="mr-1.5 inline align-[-1px]" />
-        {cut ? `จุดทึบ = ${kept(cut)} · จุดกลวง = ถูกตัดทิ้ง · ` : ''}
+        {cut ? `จุดทึบ = ${DESTINATION[cut.to].kept} · จุดกลวง = ถูกตัดทิ้ง · ` : ''}
+        {floor ? `เส้นสีน้ำเงินคือ ${floor.param} ${floor.value.toFixed(2)} · ` : ''}
         {BASIS[payload.basis]}
       </p>
     </div>

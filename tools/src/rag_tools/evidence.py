@@ -6,7 +6,7 @@ Authors write the quote; this tool computes the offsets. A quote must occur exac
 import json
 import sys
 
-from rag_tools.corpus import SOURCE_DIR, load_documents
+from rag_tools.corpus import SOURCE_DIR, load_documents, load_web
 
 
 def locate(text: str, quote: str) -> int:
@@ -24,13 +24,14 @@ SPAN_FILES = {"questions.json": ("questions", ("gold", "decoy")), "answers.json"
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    docs = {d.id: d for d in load_documents()}
+    corpus = load_documents()
+    docs = {d.id: d.text for d in corpus} | {p.id: p.text for p in load_web(corpus)[0]}  # answers may quote the web
     for name, (list_key, span_keys) in SPAN_FILES.items():
         path = SOURCE_DIR / name
         raw = json.loads(path.read_text(encoding="utf-8"))
         for item in raw[list_key]:
             for span in (s for key in span_keys for s in item.get(key, [])):
-                start = locate(docs[span["docId"]].text, span["quote"])
+                start = locate(docs[span["docId"]], span["quote"])
                 span["start"] = start
                 span["end"] = start + len(span["quote"])
         path.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")

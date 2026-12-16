@@ -54,6 +54,12 @@ body {
   white-space: nowrap;
 }
 
+/* Chrome breaks at <wbr> even under white-space: nowrap, so a one-line truncated text would wrap at every word. */
+.truncate wbr,
+.whitespace-nowrap wbr {
+  display: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;

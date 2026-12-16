@@ -44,12 +44,14 @@ export function RangeControl({
   min,
   max,
   onChange,
+  format = String,
 }: {
   label: string
-  value: number
+  value: number // an integer step; `format` shows it, e.g. hundredths as 0.15
   min: number
   max: number
   onChange: (value: number) => void
+  format?: (value: number) => string
 }) {
   const id = useId()
   return (
@@ -63,11 +65,12 @@ export function RangeControl({
         max={max}
         step={1}
         value={value}
+        aria-valuetext={format(value)}
         onChange={(e) => onChange(Number(e.target.value))}
         className="w-32 accent-accent sm:w-40"
       />
-      <output htmlFor={id} className="text-[15px] font-semibold tabular-nums" style={{ minWidth: `${String(max).length}ch` }}>
-        {value}
+      <output htmlFor={id} className="text-[15px] font-semibold tabular-nums" style={{ minWidth: `${format(max).length}ch` }}>
+        {format(value)}
       </output>
     </div>
   )

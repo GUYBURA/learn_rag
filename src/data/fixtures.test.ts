@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import fixturesJson from './generated/fixtures.json'
-import { UnknownQueryError, fixtures, getQuery, getRerankScores, parseFixtures } from './fixtures'
+import { UnknownQueryError, fixtures, getQuery, getRerankScores, getSearchResults, getStripScore, getStrips, parseFixtures } from './fixtures'
 import { DataError } from './parse'
 import answersJson from './source/answers.json'
 import { corpus, parseCorpus } from './source'
-import { CHUNK_SIZES } from './types'
+import { CHUNK_SIZES, type StripId } from './types'
 
 describe('source boundary', () => {
   it('loads the corpus and the five questions from the AGENTS.md table', () => {
@@ -102,5 +102,47 @@ describe('fixtures boundary', () => {
         expect(fixtures.chunks.M.some((c) => c.docId === s.docId && c.start <= s.start && s.end <= c.end)).toBe(true)
       }
     }
+  })
+
+  it('has the strips of every M chunk and web page, inside their source and in order, with a score for every question', () => {
+    const sources = [...fixtures.chunks.M.map((c) => c.id as string), ...[...corpus.web.keys()]]
+    expect(new Set(fixtures.strips.keys())).toEqual(new Set(sources))
+    for (const c of fixtures.chunks.M) {
+      const strips = getStrips(fixtures, c.id)
+      expect(strips.length).toBeGreaterThan(0)
+      strips.forEach((s, i) => {
+        expect(s.id).toBe(`${c.id}/${i}`)
+        expect(c.start <= s.start && s.end <= c.end).toBe(true)
+        expect(corpus.documents.get(s.docId)?.text.slice(s.start, s.end)).toBe(s.text)
+        if (i > 0) expect(s.start).toBeGreaterThanOrEqual((strips[i - 1] as { end: number }).end)
+      })
+    }
+    for (const page of corpus.web.values()) expect(getStrips(fixtures, page.id).map((s) => s.text).join('\n')).toBe(page.text)
+    for (const q of corpus.questions.keys()) {
+      for (const source of sources) for (const s of getStrips(fixtures, source)) expect(getStripScore(fixtures, q, s.id)).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('fails loudly when a strip no longer fits its source (stale fixtures)', () => {
+    const stale = structuredClone(fixturesJson) as { strips: Record<string, number[][]> }
+    const first = Object.values(stale.strips)[0]?.[0]
+    if (!first) throw new Error('no strips')
+    first[1] = 1e9
+    expect(() => parseFixtures(stale, corpus)).toThrow(/stale/)
+  })
+
+  it('registers a rewrite with a query fixture and web results for every question, and throws for anything unknown', () => {
+    for (const q of corpus.questions.keys()) {
+      const rewrites = [...corpus.generated.values()].filter((g) => g.from === q)
+      expect(rewrites).toHaveLength(1)
+      for (const g of rewrites) {
+        expect(getQuery(fixtures, g.id).text).toBe(g.text)
+        expect(getSearchResults(fixtures, g.id).length).toBeGreaterThan(0)
+      }
+    }
+    expect(() => getStrips(fixtures, 'nope')).toThrow()
+    expect(() => getStripScore(fixtures, 'nope', 'M:faq:0/0' as StripId)).toThrow(UnknownQueryError)
+    expect(() => getStripScore(fixtures, 'battery', 'nope' as StripId)).toThrow()
+    expect(() => getSearchResults(fixtures, 'nope')).toThrow()
   })
 })

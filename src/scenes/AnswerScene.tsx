@@ -78,7 +78,8 @@ export function AnswerScene({ payload, animate, speed }: SceneProps<'answer'>) {
           </span>
           <span className="min-w-0 flex-1 basis-64 text-[15px]">{glossed([payload.note])}</span>
         </p>
-        {payload.verdict !== 'correct' && payload.basis.length > 0 && (
+        {/* A correct answer is written from the gold, listed below, unless the corpus has none: then from the web. */}
+        {(payload.verdict !== 'correct' || payload.gold.length === 0) && payload.basis.length > 0 && (
           <div>
             <h3 className="text-[14px] font-semibold">คำตอบนี้เขียนจากข้อความใน prompt</h3>
             <EvidenceList items={payload.basis} />

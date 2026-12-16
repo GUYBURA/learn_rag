@@ -57,7 +57,7 @@ def _span(raw: dict) -> Span:
     return Span(raw["docId"], raw["start"], raw["end"], raw["quote"])
 
 
-def _check_span(label: str, span: Span, by_id: dict[str, Document]) -> None:
+def _check_span(label: str, span: Span, by_id: "dict[str, Document] | dict[str, Document | WebPage]") -> None:
     doc = by_id.get(span.doc_id)
     if doc is None:
         raise ValueError(f"{label}: unknown docId {span.doc_id}")
@@ -87,6 +87,66 @@ def load_questions(docs: list[Document], source_dir: Path = SOURCE_DIR) -> list[
     return questions
 
 
+@dataclass(frozen=True)
+class WebPage:
+    """A scripted web search result. Not part of the corpus: only CRAG's web search returns it."""
+
+    id: str
+    title: str
+    site: str
+    text: str
+
+
+def load_web(docs: list[Document], source_dir: Path = SOURCE_DIR) -> tuple[list[WebPage], dict[str, list[str]]]:
+    """The scripted web pages, and the pages each generated query returns, in order."""
+    raw = json.loads((source_dir / "web.json").read_text(encoding="utf-8"))
+    pages = [WebPage(p["id"], p["title"], p["site"], p["text"]) for p in raw["pages"]]
+    ids = [p.id for p in pages] + [d.id for d in docs]
+    if len(set(ids)) != len(ids):
+        raise ValueError("a web page id repeats, or repeats a document id")
+    for p in pages:
+        assert_bmp(p.id, p.text)
+        if "\r" in p.text:
+            raise ValueError(f"{p.id}: text must use \\n line endings only")
+        if not p.site.endswith(".example"):
+            raise ValueError(f"{p.id}: sites are fictional and use the reserved .example domain")
+    known = {p.id for p in pages}
+    searches = {s["query"]: list(s["results"]) for s in raw["searches"]}
+    for query, results in searches.items():
+        if not results or set(results) - known:
+            raise ValueError(f"search {query}: results must be known web pages")
+    return pages, searches
+
+
+@dataclass(frozen=True)
+class GeneratedQuery:
+    """A query an LLM would write mid-pipeline (CRAG's rewrite), scripted here and registered so it gets fixtures."""
+
+    id: str
+    source: str  # the question it was generated from
+    kind: str
+    text: str
+
+
+GENERATED_KINDS = ("rewrite",)
+
+
+def load_generated_queries(questions: list[Question], source_dir: Path = SOURCE_DIR) -> list[GeneratedQuery]:
+    raw = json.loads((source_dir / "queries.json").read_text(encoding="utf-8"))
+    queries = [GeneratedQuery(q["id"], q["from"], q["kind"], q["text"]) for q in raw["queries"]]
+    question_ids = {q.id for q in questions}
+    ids = [q.id for q in queries]
+    if len(set(ids)) != len(ids) or set(ids) & question_ids:
+        raise ValueError("generated query ids must be unique and differ from question ids")
+    for q in queries:
+        assert_bmp(q.id, q.text)
+        if q.source not in question_ids:
+            raise ValueError(f"{q.id}: unknown question {q.source}")
+        if q.kind not in GENERATED_KINDS:
+            raise ValueError(f"{q.id}: kind must be one of {GENERATED_KINDS}")
+    return queries
+
+
 VERDICTS = ("correct", "partial", "wrong", "none")
 
 
@@ -103,8 +163,12 @@ class Answer:
     requires_evidence: tuple[Span, ...]
 
 
-def load_answers(docs: list[Document], questions: list[Question], source_dir: Path = SOURCE_DIR) -> list[Answer]:
+def load_answers(
+    docs: list[Document], questions: list[Question], source_dir: Path = SOURCE_DIR, web: list[WebPage] | None = None
+) -> list[Answer]:
+    """Answer evidence may quote a document or, for answers written from CRAG's web search, a web page."""
     raw = json.loads((source_dir / "answers.json").read_text(encoding="utf-8"))
+    pages = load_web(docs, source_dir)[0] if web is None else web
     answers = [
         Answer(
             a["id"],
@@ -117,7 +181,7 @@ def load_answers(docs: list[Document], questions: list[Question], source_dir: Pa
         )
         for a in raw["answers"]
     ]
-    by_id = {d.id: d for d in docs}
+    by_id: dict[str, Document | WebPage] = {d.id: d for d in docs} | {p.id: p for p in pages}
     if len({a.id for a in answers}) != len(answers):
         raise ValueError("duplicate answer id")
     for a in answers:

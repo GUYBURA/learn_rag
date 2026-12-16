@@ -1,0 +1,34 @@
+{
+  "queries": [
+    {
+      "id": "battery/rewrite",
+      "from": "battery",
+      "kind": "rewrite",
+      "text": "ฝุ่นจาง FJ-500, แบตเตอรี่, ระยะเวลาใช้งาน"
+    },
+    {
+      "id": "error-code/rewrite",
+      "from": "error-code",
+      "kind": "rewrite",
+      "text": "ฝุ่นจาง, รหัส E-42, ความหมาย"
+    },
+    {
+      "id": "not-in-corpus/rewrite",
+      "from": "not-in-corpus",
+      "kind": "rewrite",
+      "text": "หุ่นยนต์ทำความสะอาด, แผงโซลาร์เซลล์, หลังคา"
+    },
+    {
+      "id": "multi-hop/rewrite",
+      "from": "multi-hop",
+      "kind": "rewrite",
+      "text": "FJ-700, แบตเตอรี่, แหล่งผลิต"
+    },
+    {
+      "id": "themes/rewrite",
+      "from": "themes",
+      "kind": "rewrite",
+      "text": "หุ่นยนต์ดูดฝุ่น, ปัญหาที่พบบ่อย, ลูกค้า"
+    }
+  ]
+}

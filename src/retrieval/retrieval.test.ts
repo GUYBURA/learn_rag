@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bm25Scores, buildBm25Index, idf } from './bm25'
 import { cosine } from './cosine'
+import { isThresholds, stripFate, triggerAction, zoneOf } from './crag'
 import { rankByScore } from './rank'
 import { rrf } from './rrf'
 
@@ -85,5 +86,49 @@ describe('rankByScore', () => {
       ['a', 3],
       ['c', 4],
     ])
+  })
+})
+
+describe('crag action trigger', () => {
+  const t = { lower: 0.2, upper: 0.6 }
+
+  it('is Correct when at least one score is above upper', () => {
+    expect(triggerAction([0.61, 0.01, 0.0], t)).toBe('correct')
+    expect(triggerAction([0.05, 0.9], t)).toBe('correct') // order does not matter
+  })
+
+  it('is Incorrect when every score is below lower', () => {
+    expect(triggerAction([0.19, 0.0, 0.1], t)).toBe('incorrect')
+  })
+
+  it('is Ambiguous otherwise', () => {
+    expect(triggerAction([0.3, 0.1], t)).toBe('ambiguous')
+    expect(triggerAction([0.5], t)).toBe('ambiguous')
+  })
+
+  it('counts a score exactly equal to a threshold as between the two: the rules are strict', () => {
+    expect(zoneOf(0.6, t)).toBe('between')
+    expect(zoneOf(0.2, t)).toBe('between')
+    expect(triggerAction([0.6, 0.1], t)).toBe('ambiguous') // not above upper, so not Correct
+    expect(triggerAction([0.2, 0.1], t)).toBe('ambiguous') // not below lower, so not Incorrect
+    expect(triggerAction([0.6000001], t)).toBe('correct')
+    expect(triggerAction([0.1999999], t)).toBe('incorrect')
+  })
+
+  it('rejects thresholds that are not lower < upper, and an empty retrieval', () => {
+    expect(isThresholds({ lower: 0.5, upper: 0.5 })).toBe(false)
+    expect(isThresholds({ lower: Number.NaN, upper: 0.5 })).toBe(false)
+    expect(() => triggerAction([0.5], { lower: 0.6, upper: 0.2 })).toThrow()
+    expect(() => triggerAction([0.5], { lower: 0.4, upper: 0.4 })).toThrow()
+    expect(() => triggerAction([], t)).toThrow()
+  })
+
+  it('keeps at most top-k strips and none below the filter, equal to the filter is kept', () => {
+    const filter = { min: 0.2, topK: 2 }
+    expect(stripFate(0.9, 1, filter)).toBe('kept')
+    expect(stripFate(0.2, 2, filter)).toBe('kept')
+    expect(stripFate(0.19, 1, filter)).toBe('below-min')
+    expect(stripFate(0.9, 3, filter)).toBe('past-top-k')
+    expect(stripFate(0.1, 3, filter)).toBe('below-min') // a low score is the reason given, whatever the rank
   })
 })

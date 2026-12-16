@@ -7,8 +7,9 @@ import pytest
 
 from rag_tools.build import OUTPUT
 from rag_tools.chunking import CHUNK_PARAMS, chunk_spans
-from rag_tools.corpus import load_answers, load_documents, load_questions
+from rag_tools.corpus import load_answers, load_documents, load_generated_queries, load_questions, load_web
 from rag_tools.models import EMBEDDING_MODEL, RERANKER_MODEL
+from rag_tools.strips import strip_spans
 from rag_tools.thai_tokens import display_tokens, tokenize
 
 
@@ -54,3 +55,27 @@ def test_every_scripted_answer_has_up_to_date_display_tokens(data: dict) -> None
     assert set(data["answerTokens"]) == {a.id for a in answers}
     for a in answers:
         assert data["answerTokens"][a.id] == display_tokens(a.text)
+
+
+def test_generated_queries_have_query_fixtures(data: dict) -> None:
+    questions = load_questions(load_documents())
+    for g in load_generated_queries(questions):
+        assert data["queries"][g.id]["text"] == g.text
+        assert data["queries"][g.id]["tokens"] == tokenize(g.text)
+    assert {g.source for g in load_generated_queries(questions)} == {q.id for q in questions}
+
+
+def test_strips_are_up_to_date_for_every_m_chunk_and_web_page(data: dict) -> None:
+    docs = load_documents()
+    pages, _ = load_web(docs)
+    texts = {d.id: d.text for d in docs}
+    expected = {c["id"]: [list(s) for s in strip_spans(texts[c["docId"]], c["start"], c["end"])] for c in data["chunks"]["M"]}
+    expected |= {p.id: [list(s) for s in strip_spans(p.text, 0, len(p.text))] for p in pages}
+    assert data["strips"] == expected
+
+
+def test_every_question_has_an_evaluator_score_for_every_strip(data: dict) -> None:
+    ids = {f"{source}/{i}" for source, spans in data["strips"].items() for i in range(len(spans))}
+    for q in load_questions(load_documents()):
+        assert set(data["stripScores"][q.id]) == ids
+        assert all(0.0 <= s <= 1.0 for s in data["stripScores"][q.id].values())

@@ -1,7 +1,22 @@
 import fixturesJson from './generated/fixtures.json'
 import { fail, int, list, num, numbers, point, record, str, strings } from './parse'
 import { corpus } from './source'
-import { CHUNK_SIZES, type Chunk, type ChunkId, type ChunkParams, type ChunkSize, type Corpus, type DocId, type Fixtures, type QueryFixture, type QueryId } from './types'
+import {
+  CHUNK_SIZES,
+  type Chunk,
+  type ChunkId,
+  type ChunkParams,
+  type ChunkSize,
+  type Corpus,
+  type DocId,
+  type Document,
+  type Fixtures,
+  type QueryFixture,
+  type QueryId,
+  type Strip,
+  type StripId,
+  type WebPage,
+} from './types'
 
 const STALE = 'fixtures are stale; run `uv run --project tools build-fixtures`'
 
@@ -61,8 +76,8 @@ export function parseFixtures(raw: unknown, src: Corpus): Fixtures {
   for (const [id, q] of Object.entries(record(r.queries, 'fixtures.queries'))) {
     queries.set(id as QueryId, parseQuery(id as QueryId, q, `fixtures.queries.${id}`))
   }
-  for (const question of src.questions.values()) {
-    if (queries.get(question.id)?.text !== question.text) fail(`fixtures.queries.${question.id}`, STALE)
+  for (const query of [...src.questions.values(), ...src.generated.values()]) {
+    if (queries.get(query.id)?.text !== query.text) fail(`fixtures.queries.${query.id}`, STALE)
   }
 
   const dim = chunks.M[0]?.vector.length ?? fail('fixtures.chunks.M', 'empty')
@@ -75,6 +90,32 @@ export function parseFixtures(raw: unknown, src: Corpus): Fixtures {
     const t = record(table, `fixtures.rerank.${id}`)
     const scores = new Map(chunks.M.map((c) => [c.id, num(t[c.id], `fixtures.rerank.${id}.${c.id}`)] as const))
     rerank.set(id as QueryId, scores)
+  }
+
+  // Strips of every M chunk and every web page, each within its source and in order.
+  const stripsRaw = record(r.strips, 'fixtures.strips')
+  const sources = new Map<string, { docId: DocId; start: number; end: number; text: string }>([
+    ...chunks.M.map((c) => [c.id as string, { docId: c.docId, start: c.start, end: c.end, text: (src.documents.get(c.docId) as Document).text }] as const),
+    ...[...src.web.values()].map((p) => [p.id as string, { docId: p.id, start: 0, end: p.text.length, text: p.text }] as const),
+  ])
+  const strips = new Map<string, readonly Strip[]>()
+  for (const [source, s] of sources) {
+    const path = `fixtures.strips.${source}`
+    let prev = s.start
+    const parsed = list(stripsRaw[source], path).map((pair, i): Strip => {
+      const [start, end, ...rest] = numbers(pair, `${path}[${i}]`)
+      if (start === undefined || end === undefined || rest.length > 0 || start < prev || end <= start || end > s.end) fail(`${path}[${i}]`, STALE)
+      prev = end
+      return { id: `${source}/${i}` as StripId, source, docId: s.docId, start, end, text: s.text.slice(start, end) }
+    })
+    if (parsed.length === 0) fail(path, STALE)
+    strips.set(source, parsed)
+  }
+  const stripIds = [...strips.values()].flat().map((s) => s.id)
+  const stripScores = new Map<QueryId, ReadonlyMap<StripId, number>>()
+  for (const id of src.questions.keys()) {
+    const t = record(record(r.stripScores, 'fixtures.stripScores')[id], `fixtures.stripScores.${id}`)
+    stripScores.set(id, new Map(stripIds.map((sid) => [sid, num(t[sid], `fixtures.stripScores.${id}.${sid}`)] as const)))
   }
 
   const tokensRaw = record(r.answerTokens, 'fixtures.answerTokens')
@@ -101,6 +142,8 @@ export function parseFixtures(raw: unknown, src: Corpus): Fixtures {
     chunks,
     queries,
     rerank,
+    strips,
+    stripScores,
     answerTokens,
   }
 }
@@ -115,6 +158,28 @@ export function getRerankScores(data: Fixtures, id: string): ReadonlyMap<ChunkId
   const scores = data.rerank.get(id as QueryId)
   if (!scores) throw new UnknownQueryError(id)
   return scores
+}
+
+export function getStrips(data: Fixtures, source: string): readonly Strip[] {
+  const strips = data.strips.get(source)
+  if (!strips) throw new Error(`no strips for ${source}; run build-fixtures`)
+  return strips
+}
+
+// The evaluator's score of one strip for one question. A pair without a fixture throws, never scores 0.
+export function getStripScore(data: Fixtures, queryId: string, stripId: StripId): number {
+  const scores = data.stripScores.get(queryId as QueryId)
+  if (!scores) throw new UnknownQueryError(queryId)
+  const score = scores.get(stripId)
+  if (score === undefined) throw new Error(`no evaluator score for ${queryId} and strip ${stripId}; run build-fixtures`)
+  return score
+}
+
+// The pages a generated query returns from the scripted web search.
+export function getSearchResults(data: Fixtures, queryId: string): readonly WebPage[] {
+  const ids = data.searches.get(queryId as QueryId)
+  if (!ids) throw new UnknownQueryError(queryId)
+  return ids.map((id) => data.web.get(id) as WebPage)
 }
 
 export const fixtures: Fixtures = parseFixtures(fixturesJson, corpus)

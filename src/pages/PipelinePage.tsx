@@ -23,6 +23,7 @@ export const readQuestion = (params: URLSearchParams) => {
 const PAGES: readonly { id: PipelineId; label: string }[] = [
   { id: 'naive', label: 'Naive' },
   { id: 'hybrid', label: 'Hybrid' },
+  { id: 'corrective', label: 'Corrective' },
 ]
 
 type UrlValue = string | number
@@ -87,7 +88,15 @@ export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q,
               </ul>
             </nav>
           </div>
-          <FlowMap flow={flow} current={step.nodeId} onSelect={(nodeId) => dispatch({ type: 'jump', stepId: nodeId })} />
+          <FlowMap
+            flow={flow}
+            current={step.nodeId}
+            reached={new Set(trace.steps.map((s) => s.nodeId))}
+            onSelect={(nodeId) => {
+              const first = trace.steps.find((s) => s.nodeId === nodeId)
+              if (first) dispatch({ type: 'jump', stepId: first.id })
+            }}
+          />
         </header>
 
         <main className="mx-auto w-full max-w-[1240px] flex-1 space-y-5 px-4 py-5 sm:px-7">

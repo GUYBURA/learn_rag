@@ -1,4 +1,4 @@
-// Thai lines wrap only between newmm words (src/thai/), on every step of every pipeline and question.
+// Thai lines wrap only between newmm words (src/thai/), on every step of every pipeline (Corrective: one question per path).
 // The sweep also measures the same page with the word spans removed, which is how it rendered before src/thai/:
 // THAI_SWEEP_REPORT=1 prints both counts. Every width in WIDTHS is checked on every state; the default run uses two.
 
@@ -142,8 +142,14 @@ test('the reported case: the RRF explanation never wraps inside บวก at des
   expect(await popover.ariaSnapshot()).toContain('แล้วนำมาบวกกัน เช่น อันดับ 1')
 })
 
-for (const pipeline of ['naive', 'hybrid']) {
-  for (const q of ['battery', 'error-code', 'not-in-corpus', 'multi-hop', 'themes']) {
+// Corrective runs the three questions whose default thresholds take its three paths: every one of its scenes.
+const SWEEP: [string, string[]][] = [
+  ['naive', ['battery', 'error-code', 'not-in-corpus', 'multi-hop', 'themes']],
+  ['hybrid', ['battery', 'error-code', 'not-in-corpus', 'multi-hop', 'themes']],
+  ['corrective', ['battery', 'error-code', 'not-in-corpus']],
+]
+for (const [pipeline, questions] of SWEEP) {
+  for (const q of questions) {
     test(`${pipeline} / ${q}: every step wraps Thai only between words, at ${WIDTHS.join(', ')}px`, async ({ page }) => {
       test.setTimeout(WIDTHS.length > 2 ? 900_000 : 240_000)
       const errors: string[] = []
