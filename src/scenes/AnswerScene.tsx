@@ -1,7 +1,9 @@
 import { motion } from 'motion/react'
+import { Fragment } from 'react'
 import { TypeTag } from '../components/badges'
 import { glossed } from '../components/Term'
 import { REVEAL_MS_PER_TOKEN } from '../engine/timing'
+import { hasThai } from '../thai/words'
 import type { EvidenceCheck, Verdict } from '../engine/types'
 import { useTempo, type SceneProps } from './motion'
 
@@ -49,14 +51,17 @@ export function AnswerScene({ payload, animate, speed }: SceneProps<'answer'>) {
         </p>
         <p className="max-w-[60rem] text-[20px] leading-[1.7] font-medium" data-testid="answer">
           {payload.tokens.map((token, i) => (
-            <motion.span
-              key={i}
-              initial={fade ? { opacity: 0 } : false}
-              animate={{ opacity: 1 }}
-              transition={{ delay: secs((i * REVEAL_MS_PER_TOKEN) / 1000), duration: secs(0.12) }}
-            >
-              {token}
-            </motion.span>
+            <Fragment key={i}>
+              {/* Each token is one word, so a line may break between two Thai tokens (see src/thai/). */}
+              {i > 0 && hasThai(payload.tokens[i - 1]?.at(-1) ?? '') && hasThai(token[0] ?? '') && <wbr />}
+              <motion.span
+                initial={fade ? { opacity: 0 } : false}
+                animate={{ opacity: 1 }}
+                transition={{ delay: secs((i * REVEAL_MS_PER_TOKEN) / 1000), duration: secs(0.12) }}
+              >
+                {token}
+              </motion.span>
+            </Fragment>
           ))}
         </p>
       </div>

@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 build-fixtures = "rag_tools.build:main"
+build-thai-words = "rag_tools.thai_lines:main"
 locate-evidence = "rag_tools.evidence:main"
 
 [dependency-groups]

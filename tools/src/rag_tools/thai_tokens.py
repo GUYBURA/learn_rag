@@ -1,7 +1,8 @@
 """Thai word segmentation with PyThaiNLP newmm; codes such as E-42 or FJ-500 stay single tokens.
 
 `tokenize` gives BM25 terms. `display_tokens` gives the word pieces the browser reveals one at a time when it
-animates scripted LLM text: they keep every character, so joining them gives back the text exactly.
+animates scripted LLM text: they keep every character, so joining them gives back the text exactly. `line_words`
+gives the same words for one run of Thai letters, so the browser wraps lines only between them.
 """
 
 import re
@@ -72,3 +73,11 @@ def display_tokens(text: str) -> list[str]:
     if "".join(tokens) != text:
         raise ValueError(f"display tokens lost characters: {text!r}")
     return tokens
+
+
+def line_words(run: str) -> list[str]:
+    """The words of one run of Thai letters, which a line may break between but never inside."""
+    words = word_tokenize(run, custom_dict=_DISPLAY_DICTIONARY, engine="newmm", keep_whitespace=True)
+    if "".join(words) != run:
+        raise ValueError(f"line words lost characters: {run!r}")
+    return words

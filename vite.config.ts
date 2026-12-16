@@ -9,7 +9,8 @@ const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 export default defineConfig({
   root: fromRoot('./web'),
   publicDir: false,
-  plugins: [react(), tailwindcss()],
+  // JSX goes through src/thai/jsx-runtime.ts, which keeps Thai words whole when a line wraps.
+  plugins: [react({ jsxImportSource: '#thai' }), tailwindcss()],
   resolve: {
     alias: [{ find: /^\/src\//, replacement: `${fromRoot('./src')}/` }],
   },
