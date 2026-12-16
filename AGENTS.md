@@ -41,6 +41,7 @@ pnpm check        # typecheck + lint + unit tests; must pass before any task is 
 pnpm test:e2e     # Playwright
 pnpm build
 uv run --project tools build-fixtures   # regenerate src/data/generated/
+uv run --project tools build-thai-words # after editing Thai copy only; pnpm check fails without it
 uv run --project tools pytest
 ```
 
@@ -149,6 +150,7 @@ Every question can be opened in every pipeline, including the pairs that answer 
 - **Watch out:** many tutorials reduce this to a yes/no grade followed by web search. That is not CRAG as published; follow the paper here.
 - **Watch out:** the paper's evaluator is a fine-tuned T5-large. We use a reranker instead, so say so in the UI and set default thresholds by looking at the real scores. Do not copy the paper's values.
 - **Must show:** why a "say you don't know" line in the Naive prompt is not the same fix. It can make the LLM decline, but CRAG detects bad retrieval before generation and goes to find a better source.
+- **As built:** retrieve 5 chunks; default thresholds lower 0.15, upper 0.60; a strip is one line of a document or one paragraph of a web page; the filter keeps the top 5 strips scoring at least 0.20. Rewrites are in `data/source/queries.json`, scripted web pages in `data/source/web.json`. `themes` cannot reach Correct: its best chunk scores below the slider's smallest upper.
 
 ### 4. Agentic
 - Loop: think → choose a tool → observe → judge whether it is enough → loop again or answer
@@ -168,6 +170,7 @@ Every question can be opened in every pipeline, including the pairs that answer 
 ## Known traps
 
 - **Thai word segmentation:** BM25 uses only tokens produced by PyThaiNLP (`newmm`) in `tools/`. Never segment in the browser. Protect codes such as `E-42` as single tokens before segmenting, or the whole Hybrid lesson breaks.
+- **Thai line breaking:** Chrome splits some Thai words across lines. Word boundaries come from `data/generated/thai-words.json` and are applied by the JSX runtime in `src/thai/`. Chrome honours the inserted `<wbr>` even under `white-space: nowrap`, so check truncated one-line text when touching this.
 - **Embeddings:** use `intfloat/multilingual-e5-small` with the `query: ` and `passage: ` prefixes, then normalize. Scores from this model family cluster in a high range, so emphasize rank, and state it on the chart whenever an axis does not start at 0.
 - **Reranker and CRAG evaluator:** use `BAAI/bge-reranker-v2-m3`, precomputed for every query–chunk pair.
 - **Generated queries:** agent sub-queries and rewritten queries must be registered in `data/source/` so they get embeddings. A query without a fixture must throw, never fail silently.
