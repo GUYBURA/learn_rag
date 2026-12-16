@@ -201,6 +201,20 @@ Work one phase at a time. Stop for review at the end of each phase before starti
 4. Agentic (adds a loop)
 5. Graph (adds a new kind of indexing)
 6. Compare page: one question, two pipelines, comparing retrieved context, answer and number of LLM calls
+7. Verification, before anything is deployed:
+   - every pipeline × every question, at desktop width and at 360px
+   - every item under Non-negotiable rules and Quality, each with evidence that it holds
+   - read through all Thai copy; the owner approves it
+   - find and fix the cause of flaky e2e tests
+   - split the bundle, and remove pages that are only for development (`/dev/player`)
+8. CI/CD:
+   - CI on every push and pull request: `pnpm check`, `pnpm build`, `pnpm test:e2e`, pytest
+   - CI fails if generated files are out of date
+   - CD: a preview deployment per pull request, and production only from the main branch after CI passes
+9. Deploy:
+   - decide what happens to the older guide in the root `index.html` before the first production deploy; ask the owner
+   - check deep links (`/rag/hybrid?q=error-code&step=fuse-rrf`) and reloads on a preview URL first
+   - go to production only when the owner says so, and know how to roll back
 
 **Not now:** login, progress tracking, free-text questions, document upload, real LLM integration, multiple UI languages.
 
