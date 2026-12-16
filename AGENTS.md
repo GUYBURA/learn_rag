@@ -57,6 +57,7 @@ src/
   data/source/     # corpus, questions, scripted answers (written by hand)
   data/generated/  # output of tools/, never edit by hand
 tools/          # Python: chunk, tokenize, embed, rerank, PCA, communities
+web/            # Vite entry. The root index.html is an older standalone guide: do not replace it
 ```
 
 ## Architecture: Pipeline → Trace → Player → Scene
@@ -103,6 +104,7 @@ type Pipeline<P> = {
 - A chunk stays the same object for the whole trace (same `layoutId`). It moves; it does not vanish and reappear.
 - Items that get filtered out fade and show the reason. Do not remove them instantly: seeing what was dropped is the lesson.
 - At most one idea moves at a time.
+- The approved look is the one built in Phase 1 (`/rag/naive`): white, Anuphan, scores as marks on a labeled axis, a cut band between kept and dropped rows. Later pipelines reuse its scenes, components and tokens. Do not invent a new style per pipeline.
 
 ## Corpus and questions
 
@@ -111,10 +113,10 @@ All pipelines share one corpus so they can be compared: documents from a fiction
 | id | Question type | What the learner must see |
 |---|---|---|
 | `battery` | Worded differently from the document | Naive answers well; nothing more complex is needed |
-| `error-code` | Asks for the exact code `E-42`, with `E-24` as a decoy | Dense gets confused, BM25 is precise, Hybrid wins |
+| `error-code` | Asks for the exact code `E-42`, with `E-24` as a decoy | Dense ranks an `E-24` chunk above the right one because its wording matches the question (e5 can tell the codes apart, so do not teach that it cannot), BM25 is precise, Hybrid without rerank wins |
 | `not-in-corpus` | The answer is not in the documents | Naive retrieves irrelevant chunks anyway; Corrective catches it |
 | `multi-hop` | Needs facts joined from 2 documents | Naive gets half; Agentic and Graph local connect them |
-| `themes` | Asks about the corpus as a whole | Top-k cannot answer it; Graph global is needed |
+| `themes` | Asks about the corpus as a whole | Default top-k cannot answer it. Naive succeeds only with large chunks and high top-k, which works because the corpus is tiny: say so. Graph global is the approach that scales |
 
 Every question can be opened in every pipeline, including the pairs that answer badly. Seeing where each one breaks is the core content.
 
@@ -127,6 +129,7 @@ Every question can be opened in every pipeline, including the pairs that answer 
 - **Query:** embed query → cosine against every chunk → top-k → build prompt → generate
 - **Controls:** chunk size (S/M/L), top-k 1–8
 - **Must show:** cut points and overlap on the real text, chunks becoming points on the map, the full prompt sent to the LLM
+- **Watch out:** the Naive prompt deliberately has no "say you don't know" instruction. Do not add one: the made-up answer to `not-in-corpus` is what Corrective is compared against.
 
 ### 2. Hybrid
 - BM25 and dense run in parallel → merge rankings with RRF → rerank (on/off) → generate
@@ -134,6 +137,7 @@ Every question can be opened in every pipeline, including the pairs that answer 
 - **Controls:** results per retriever, RRF k, rerank
 - **Must show:** the two lists merging, with the formula filled in for each chunk
 - **Watch out:** RRF uses ranks, not scores, because BM25 and cosine are on different scales. Make this point explicit.
+- **Watch out:** rerank is off by default. On `error-code` the real reranker moves the right chunk from #1 to #3. Keep that and teach it: a reranker is another model and can be wrong.
 
 ### 3. Corrective (CRAG)
 - retrieve → evaluator scores each chunk → three-way branch → generate
@@ -144,6 +148,7 @@ Every question can be opened in every pipeline, including the pairs that answer 
 - **Controls:** upper and lower thresholds (enforce lower < upper). Dragging them must switch the path immediately.
 - **Watch out:** many tutorials reduce this to a yes/no grade followed by web search. That is not CRAG as published; follow the paper here.
 - **Watch out:** the paper's evaluator is a fine-tuned T5-large. We use a reranker instead, so say so in the UI and set default thresholds by looking at the real scores. Do not copy the paper's values.
+- **Must show:** why a "say you don't know" line in the Naive prompt is not the same fix. It can make the LLM decline, but CRAG detects bad retrieval before generation and goes to find a better source.
 
 ### 4. Agentic
 - Loop: think → choose a tool → observe → judge whether it is enough → loop again or answer
