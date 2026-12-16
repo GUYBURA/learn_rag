@@ -31,7 +31,7 @@ export const naiveContent: Record<NaiveStepId, Explanation> = {
   }),
   embed: explanation({
     title: 'แปลงเป็น embedding',
-    what: 'ส่ง chunk ทุกชิ้นเข้าโมเดล embedding ได้ vector ที่แทนความหมายของข้อความออกมาชิ้นละหนึ่งตัว จุดบนแผนที่คือ vector เหล่านั้น',
+    what: 'ส่ง chunk ทุกชิ้นเข้าโมเดล embedding ได้ vector ที่แทนความหมายของข้อความออกมาชิ้นละหนึ่งตัว จุดบนแผนที่คือ vector เหล่านั้นที่ย่อเหลือ 2 มิติด้วย PCA',
     why: 'คอมพิวเตอร์เทียบความหมายของข้อความตรง ๆ ไม่ได้ แต่เทียบ vector ได้ ข้อความที่ความหมายใกล้กันจะได้ vector ที่ชี้ไปทางเดียวกัน แม้ใช้คำต่างกัน',
     io: (p) => {
       const m = kind(p, 'vector-map')
@@ -75,13 +75,13 @@ export const naiveContent: Record<NaiveStepId, Explanation> = {
     why: 'LLM อ่านได้จำกัดและทุก token มีราคา top-k คือการเลือกว่าจะให้ LLM เห็นอะไร chunk ที่ตกไป LLM จะไม่รู้ว่ามีอยู่ และ Naive ไม่เช็กเลยว่าชิ้นที่ผ่านเกี่ยวข้องจริงหรือไม่',
     io: (p) => {
       const r = kind(p, 'ranking')
-      const k = r.topK ?? r.rows.length
+      const k = r.cut?.k ?? r.rows.length
       return { input: `${r.rows.length} chunks พร้อมคะแนน`, output: `${k} chunks (ตัดทิ้ง ${r.rows.length - k})` }
     },
   }),
   prompt: explanation({
     title: 'ประกอบ prompt',
-    what: 'นำ chunk ที่ผ่าน top-k มาเรียงตามอันดับ ใส่คำสั่งไว้ด้านบนและคำถามไว้ท้ายสุด ข้อความทั้งหมดนี้คือทุกอย่างที่ LLM จะได้เห็น',
+    what: 'นำ chunk ที่ผ่าน top-k มาเรียงตามอันดับเป็น context ใส่คำสั่งไว้ด้านบนและคำถามไว้ท้ายสุด ข้อความทั้งหมดนี้คือทุกอย่างที่ LLM จะได้เห็น',
     why: 'LLM ไม่ได้ค้นเอกสารเอง มันรู้เท่าที่อยู่ใน prompt ถ้าหลักฐานไม่อยู่ในนี้ คำตอบก็ไม่มีหลักฐานรองรับ',
     io: (p) => {
       const pr = kind(p, 'prompt')

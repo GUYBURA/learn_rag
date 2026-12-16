@@ -1,10 +1,13 @@
 // The generate stage shared by every pipeline: build the prompt from the context, then pick the scripted answer
 // that the context can support. No LLM runs; the answer text is written by hand and labelled `scripted`.
 
-import type { Chunk, Fixtures, QueryId, ScriptedAnswer, Span } from '../data/types'
+import type { Chunk, Fixtures, PipelineId, QueryId, ScriptedAnswer, Span } from '../data/types'
 import type { EvidenceCheck, PromptPart, StepPayload } from '../engine/types'
 
 export const PROMPT_INSTRUCTION = 'ใช้ข้อมูลต่อไปนี้ตอบคำถาม'
+// Chunks that reach the LLM by default, in every pipeline, so their answers compare on the same amount of text.
+// Naive's top-k starts here; lessons.test.ts checks the question table at this value.
+export const CONTEXT_CHUNKS = 2
 
 // True when the chunks, read together, hold every character of the span. Neighbouring chunks of the same
 // document can share a span between them, as the LLM reads them side by side.
@@ -28,7 +31,7 @@ export function chooseAnswer(answers: readonly ScriptedAnswer[], context: readon
   return chosen
 }
 
-function docTitle(data: Fixtures, docId: string): string {
+export function docTitle(data: Fixtures, docId: string): string {
   const doc = data.documents.get(docId as Chunk['docId'])
   if (!doc) throw new Error(`unknown document ${docId}`)
   return doc.title
@@ -50,7 +53,13 @@ export function buildPrompt(question: string, context: readonly Chunk[], data: F
   return { kind: 'prompt', parts, chars: promptText(parts).length }
 }
 
-export function generate(queryId: string, context: readonly Chunk[], data: Fixtures, llmCalls: number): Extract<StepPayload, { kind: 'answer' }> {
+export function generate(
+  pipeline: PipelineId,
+  queryId: string,
+  context: readonly Chunk[],
+  data: Fixtures,
+  llmCalls: number,
+): Extract<StepPayload, { kind: 'answer' }> {
   const id = queryId as QueryId
   const answers = data.answers.get(id)
   const question = data.questions.get(id)
@@ -63,7 +72,7 @@ export function generate(queryId: string, context: readonly Chunk[], data: Fixtu
     kind: 'answer',
     tokens,
     verdict: answer.verdict,
-    note: answer.note,
+    note: answer.notes[pipeline] ?? answer.note,
     basis: answer.requiresEvidence.map(check),
     gold: question.gold.map(check),
     llmCalls,

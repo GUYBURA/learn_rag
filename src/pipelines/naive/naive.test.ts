@@ -3,7 +3,7 @@ import { UnknownQueryError, fixtures, getQuery } from '../../data/fixtures'
 import type { Chunk, ChunkSize, DocId, QueryId, Span } from '../../data/types'
 import type { PayloadKind, PayloadOf, Trace } from '../../engine/types'
 import { cosine } from '../../retrieval/cosine'
-import { chooseAnswer, inContext } from '../generate'
+import { chooseAnswer, CONTEXT_CHUNKS, inContext } from '../generate'
 import { NAIVE_STEP_IDS, naive } from '.'
 
 function payload<K extends PayloadKind>(trace: Trace, stepId: string, kind: K): PayloadOf<K> {
@@ -63,8 +63,8 @@ describe('naive run()', () => {
     }
     expect(rows.map((r) => r.rank)).toEqual(rows.map((_, i) => i + 1))
     expect([...rows].sort((a, b) => b.score - a.score).map((r) => r.id)).toEqual(rows.map((r) => r.id))
-    expect(payload(trace, 'score', 'ranking').topK).toBeNull()
-    expect(payload(trace, 'top-k', 'ranking').topK).toBe(3)
+    expect(payload(trace, 'score', 'ranking').cut).toBeNull()
+    expect(payload(trace, 'top-k', 'ranking').cut).toEqual({ k: CONTEXT_CHUNKS, param: 'top-k', to: 'llm' })
   })
 
   it('puts exactly the top-k chunks, in rank order and in full, into the prompt', () => {
@@ -94,6 +94,7 @@ describe('naive answers come from the evidence in the context', () => {
   // [question, chunk size, top-k, expected scripted answer]
   const table: [string, ChunkSize, number, string][] = [
     ['battery', 'M', 1, 'battery-all-modes'],
+    ['battery', 'M', 2, 'battery-all-modes'],
     ['battery', 'M', 3, 'battery-all-modes'],
     ['battery', 'M', 8, 'battery-all-modes'],
     ['battery', 'S', 3, 'battery-fallback'], // small chunks cut the answer sentence away from the question's words
@@ -103,13 +104,15 @@ describe('naive answers come from the evidence in the context', () => {
     ['error-code', 'M', 3, 'error-code-e42'],
     ['error-code', 'M', 8, 'error-code-e42'],
     ['not-in-corpus', 'M', 1, 'not-in-corpus-every-model'],
+    ['not-in-corpus', 'M', 2, 'not-in-corpus-models'],
     ['not-in-corpus', 'M', 3, 'not-in-corpus-models'],
     ['not-in-corpus', 'M', 8, 'not-in-corpus-models'],
     ['multi-hop', 'M', 1, 'multi-hop-half'],
     ['multi-hop', 'M', 3, 'multi-hop-half'],
     ['multi-hop', 'M', 8, 'multi-hop-half'],
-    ['multi-hop', 'L', 8, 'multi-hop-both-documents'],
+    ['multi-hop', 'L', 8, 'multi-hop-half'], // the supplier register never ranks near a question about FJ-700's battery
     ['themes', 'M', 1, 'themes-one-ticket'],
+    ['themes', 'M', 2, 'themes-hair-and-app'],
     ['themes', 'M', 3, 'themes-hair-and-app'],
     ['themes', 'M', 8, 'themes-hair-and-app'],
     ['themes', 'L', 8, 'themes-all-months'],

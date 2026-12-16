@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { TypeIcon, TypeTag } from '../components/badges'
+import { glossed } from '../components/Term'
 import type { Point } from '../engine/types'
 import { useTempo, type SceneProps } from './motion'
 
@@ -69,8 +70,9 @@ export function VectorMapScene({ payload, animate, speed }: SceneProps<'vector-m
             })()}
         </svg>
         <p className="mt-2 max-w-[720px] text-[13px] text-mute">
-          แผนที่นี้ย่อ vector {payload.dims} มิติให้เหลือ 2 มิติด้วย PCA เพื่อให้พอเห็นภาพเท่านั้น ระยะห่างบนจอไม่ใช่ความคล้ายจริง
-          การจัดอันดับในขั้นถัดไปใช้ vector เต็ม {payload.dims} มิติเสมอ
+          {glossed([
+            `แผนที่นี้ย่อ vector ${payload.dims} มิติให้เหลือ 2 มิติด้วย PCA เพื่อให้พอเห็นภาพเท่านั้น ระยะห่างบนจอไม่ใช่ความคล้ายจริง การจัดอันดับในขั้นถัดไปใช้ vector เต็ม ${payload.dims} มิติเสมอ`,
+          ])}
         </p>
       </div>
       <div className="self-start rounded-md border border-line px-3 py-2 lg:mt-8">

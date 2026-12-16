@@ -40,6 +40,9 @@ export type Question = {
 export type Verdict = 'correct' | 'partial' | 'wrong' | 'none'
 export const VERDICTS: readonly Verdict[] = ['correct', 'partial', 'wrong', 'none']
 
+export type PipelineId = 'naive' | 'hybrid' | 'corrective' | 'agentic' | 'graph'
+export const PIPELINE_IDS: readonly PipelineId[] = ['naive', 'hybrid', 'corrective', 'agentic', 'graph']
+
 // Scripted LLM output. Among a question's answers, in order, the first whose evidence is all in the context wins;
 // the last one is the fallback and needs no evidence.
 export type ScriptedAnswer = {
@@ -48,6 +51,8 @@ export type ScriptedAnswer = {
   verdict: Verdict
   text: string
   note: string // why this answer is right or wrong, shown to the learner
+  // A note in place of `note` for one pipeline, where `note`'s account of why the evidence was missed is not true
+  notes: Readonly<Partial<Record<PipelineId, string>>>
   requiresEvidence: readonly Span[]
 }
 

@@ -2,7 +2,7 @@ import { fail, int, list, oneOf, record, str } from './parse'
 import answersJson from './source/answers.json'
 import corpusJson from './source/corpus.json'
 import questionsJson from './source/questions.json'
-import { VERDICTS, type Corpus, type DocId, type DocKind, type Document, type QueryId, type Question, type ScriptedAnswer, type Span } from './types'
+import { PIPELINE_IDS, VERDICTS, type Corpus, type PipelineId, type DocId, type DocKind, type Document, type QueryId, type Question, type ScriptedAnswer, type Span } from './types'
 
 const DOC_KINDS: readonly DocKind[] = ['manual', 'error-codes', 'warranty', 'products', 'suppliers', 'service', 'app', 'faq', 'ticket']
 
@@ -43,6 +43,13 @@ function parseQuestion(raw: unknown, path: string, documents: ReadonlyMap<DocId,
   return { id: str(r.id, `${path}.id`) as QueryId, text: str(r.text, `${path}.text`), gold: spans('gold'), decoy: spans('decoy') }
 }
 
+function parseNotes(raw: unknown, path: string): Partial<Record<PipelineId, string>> {
+  if (raw === undefined) return {}
+  const r = record(raw, path)
+  for (const key of Object.keys(r)) oneOf(key, PIPELINE_IDS, `${path} key`)
+  return Object.fromEntries(Object.entries(r).map(([key, note]) => [key, str(note, `${path}.${key}`)]))
+}
+
 function parseAnswer(raw: unknown, path: string, documents: ReadonlyMap<DocId, Document>): ScriptedAnswer & { fallback: boolean } {
   const r = record(raw, path)
   const fallback = r.fallback === undefined ? false : r.fallback === true || fail(`${path}.fallback`, 'expected true')
@@ -56,6 +63,7 @@ function parseAnswer(raw: unknown, path: string, documents: ReadonlyMap<DocId, D
     verdict: oneOf(r.verdict, VERDICTS, `${path}.verdict`),
     text: str(r.text, `${path}.text`),
     note: str(r.note, `${path}.note`),
+    notes: parseNotes(r.notes, `${path}.notes`),
     requiresEvidence,
     fallback,
   }

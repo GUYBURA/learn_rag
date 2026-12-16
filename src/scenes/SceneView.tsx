@@ -3,8 +3,10 @@ import { AnswerScene } from './AnswerScene'
 import { ChunkingScene } from './ChunkingScene'
 import { DocumentScene } from './DocumentScene'
 import { DocumentsScene } from './DocumentsScene'
+import { FusionScene } from './FusionScene'
 import { PromptScene } from './PromptScene'
 import { RankingScene } from './RankingScene'
+import { TokensScene } from './TokensScene'
 import { VectorMapScene } from './VectorMapScene'
 import { VectorStoreScene } from './VectorStoreScene'
 
@@ -23,8 +25,12 @@ export function SceneView({ payload, animate, speed = 1 }: Props) {
       return <VectorMapScene payload={payload} animate={animate} speed={speed} />
     case 'vector-store':
       return <VectorStoreScene payload={payload} animate={animate} speed={speed} />
+    case 'tokens':
+      return <TokensScene payload={payload} animate={animate} speed={speed} />
     case 'ranking':
       return <RankingScene payload={payload} animate={animate} speed={speed} />
+    case 'fusion':
+      return <FusionScene payload={payload} animate={animate} speed={speed} />
     case 'prompt':
       return <PromptScene payload={payload} animate={animate} speed={speed} />
     case 'answer':

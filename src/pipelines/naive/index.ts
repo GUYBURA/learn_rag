@@ -7,12 +7,11 @@ import { REVEAL_MS_PER_TOKEN } from '../../engine/timing'
 import type { FlowGraph, Pipeline, Step, StepPayload, Trace } from '../../engine/types'
 import { cosine } from '../../retrieval/cosine'
 import { rankByScore } from '../../retrieval/rank'
-import { buildPrompt, generate } from '../generate'
+import { buildPrompt, CONTEXT_CHUNKS, docTitle, generate } from '../generate'
 
 export type NaiveParams = { chunkSize: ChunkSize; topK: number }
 
 export const TOP_K_RANGE = { min: 1, max: 8 } as const
-export const NAIVE_TOP_K = 3 // lessons.test.ts checks the question table at this default
 
 export const NAIVE_STEP_IDS = ['load', 'chunk', 'embed', 'store', 'embed-query', 'score', 'top-k', 'prompt', 'generate'] as const
 export type NaiveStepId = (typeof NAIVE_STEP_IDS)[number]
@@ -51,11 +50,7 @@ export function isTopK(n: number): boolean {
   return Number.isInteger(n) && n >= TOP_K_RANGE.min && n <= TOP_K_RANGE.max
 }
 
-function title(data: Fixtures, chunk: Chunk): string {
-  const doc = data.documents.get(chunk.docId)
-  if (!doc) throw new Error(`unknown document ${chunk.docId}`)
-  return doc.title
-}
+const title = (data: Fixtures, chunk: Chunk) => docTitle(data, chunk.docId)
 
 function run(queryId: string, params: NaiveParams, data: Fixtures): Trace {
   if (!CHUNK_SIZES.includes(params.chunkSize)) throw new Error(`unknown chunk size ${params.chunkSize}`)
@@ -78,7 +73,8 @@ function run(queryId: string, params: NaiveParams, data: Fixtures): Trace {
   const sampled = exampleChunks[0] ?? firstHit
   const points = chunks.map((c) => ({ id: c.id, docTitle: title(data, c), xy: c.xy }))
 
-  const answer = generate(queryId, context, data, 1)
+  const rows = ranked.map((r) => ({ id: r.item.id, docTitle: title(data, r.item), text: r.item.text, score: r.score, rank: r.rank }))
+  const answer = generate('naive', queryId, context, data, 1)
   const step = (id: NaiveStepId, provenance: Step['provenance'], durationMs: number, payload: StepPayload): Step => ({
     id,
     nodeId: id,
@@ -126,17 +122,13 @@ function run(queryId: string, params: NaiveParams, data: Fixtures): Trace {
       query: { text: query.text, xy: query.xy[params.chunkSize] },
       sample: { label: 'query', values: query.vector.slice(0, SAMPLE_DIMS) },
     }),
-    step('score', 'live', 3500, {
-      kind: 'ranking',
-      metric: 'cosine similarity',
-      rows: ranked.map((r) => ({ id: r.item.id, docTitle: title(data, r.item), text: r.item.text, score: r.score, rank: r.rank })),
-      topK: null,
-    }),
+    step('score', 'live', 3500, { kind: 'ranking', metric: 'cosine similarity', basis: 'vectors', rows, cut: null }),
     step('top-k', 'live', 3000, {
       kind: 'ranking',
       metric: 'cosine similarity',
-      rows: ranked.map((r) => ({ id: r.item.id, docTitle: title(data, r.item), text: r.item.text, score: r.score, rank: r.rank })),
-      topK: params.topK,
+      basis: 'vectors',
+      rows,
+      cut: { k: params.topK, param: 'top-k', to: 'llm' },
     }),
     step('prompt', 'live', 3500, buildPrompt(query.text, context, data)),
     step('generate', 'scripted', 1500 + answer.tokens.length * REVEAL_MS_PER_TOKEN, answer),
@@ -147,6 +139,6 @@ function run(queryId: string, params: NaiveParams, data: Fixtures): Trace {
 export const naive: Pipeline<NaiveParams> = {
   id: 'naive',
   flow,
-  defaultParams: { chunkSize: 'M', topK: NAIVE_TOP_K },
+  defaultParams: { chunkSize: 'M', topK: CONTEXT_CHUNKS },
   run,
 }

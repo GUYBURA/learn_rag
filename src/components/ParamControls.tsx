@@ -1,6 +1,9 @@
 import { useId } from 'react'
+import { glossed } from './Term'
 
 // Controls for a pipeline's params. Each change reruns the pipeline; the player keeps the step when it still exists.
+// A technical term in a label (top-k, RRF, rerank, chunk) opens its explanation. The control is named with
+// aria-label, because the visible label also holds that explanation while it is open.
 
 type Option<V extends string> = { value: V; label: string; hint?: string }
 
@@ -17,8 +20,8 @@ export function ChoiceControl<V extends string>({
 }) {
   const name = useId()
   return (
-    <fieldset className="flex flex-wrap items-center gap-2">
-      <legend className="float-left mr-1 text-[14px] font-semibold">{label}</legend>
+    <fieldset className="flex flex-wrap items-center gap-2" aria-label={label}>
+      <legend className="float-left mr-1 text-[14px] font-semibold">{glossed([label])}</legend>
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => (
           <label
@@ -51,11 +54,10 @@ export function RangeControl({
   const id = useId()
   return (
     <div className="flex items-center gap-2.5">
-      <label htmlFor={id} className="text-[14px] font-semibold">
-        {label}
-      </label>
+      <span className="text-[14px] font-semibold">{glossed([label])}</span>
       <input
         id={id}
+        aria-label={label}
         type="range"
         min={min}
         max={max}
@@ -64,7 +66,7 @@ export function RangeControl({
         onChange={(e) => onChange(Number(e.target.value))}
         className="w-32 accent-accent sm:w-40"
       />
-      <output htmlFor={id} className="w-4 text-[15px] font-semibold tabular-nums">
+      <output htmlFor={id} className="text-[15px] font-semibold tabular-nums" style={{ minWidth: `${String(max).length}ch` }}>
         {value}
       </output>
     </div>

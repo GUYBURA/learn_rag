@@ -40,7 +40,7 @@ test('the home page opens Naive, paused on the first step, with the full state i
     'battery',
     'load',
     'M',
-    '3',
+    '2',
   ])
   await expect(page.getByRole('button', { name: 'เล่น' })).toBeVisible()
   await expect(page.getByTestId('provenance')).toContainText('scripted')
@@ -63,7 +63,7 @@ test('plays to the end in order, pauses there, then steps back', async ({ page }
   }
   await expect(page.getByRole('button', { name: 'เล่น' })).toBeVisible()
   await expect.poll(() => param(page, 'step')).toBe('generate')
-  await expect(page.getByTestId('answer')).toHaveText(answerText('error-code-e42'))
+  await expect(page.getByTestId('answer')).toHaveText(answerText('error-code-e24-confusion')) // top-2 holds the E-24 FAQ, not E-42
 
   await page.keyboard.press('ArrowLeft')
   await expect(heading(page)).toHaveText(`8. ${TITLES[7]}`)
@@ -101,7 +101,7 @@ test('the FlowMap jumps to a stage, and the top-k step cuts with a visible band 
 })
 
 test('changing top-k reruns the pipeline, keeps the step, and lowers the answer when evidence drops out', async ({ page }) => {
-  await page.goto('/rag/naive?q=error-code&step=generate')
+  await page.goto('/rag/naive?q=error-code&step=generate&topK=3')
   await expect(page.getByTestId('answer')).toHaveText(answerText('error-code-e42'))
   const slider = page.getByRole('slider', { name: 'top-k' })
   await slider.fill('2')
@@ -139,7 +139,7 @@ test('invalid params in the URL fall back to defaults', async ({ page }) => {
     'battery',
     'load',
     'M',
-    '3',
+    '2',
   ])
 })
 

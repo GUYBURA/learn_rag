@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { TypeTag } from '../components/badges'
+import { glossed } from '../components/Term'
 import { REVEAL_MS_PER_TOKEN } from '../engine/timing'
 import type { EvidenceCheck, Verdict } from '../engine/types'
 import { useTempo, type SceneProps } from './motion'
@@ -70,7 +71,7 @@ export function AnswerScene({ payload, animate, speed }: SceneProps<'answer'>) {
             <span aria-hidden="true">{verdict.mark} </span>
             {verdict.label}
           </span>
-          <span className="min-w-0 flex-1 basis-64 text-[15px]">{payload.note}</span>
+          <span className="min-w-0 flex-1 basis-64 text-[15px]">{glossed([payload.note])}</span>
         </p>
         {payload.verdict !== 'correct' && payload.basis.length > 0 && (
           <div>
