@@ -215,3 +215,25 @@ test('reduced motion keeps the content of every step', async ({ page }) => {
   await expect(page.getByTestId('answer')).toHaveText(answerText('error-code-e42'))
   await expect(page.getByTestId('answer')).toBeVisible()
 })
+
+test('on a wide screen the diagram stays beside the scene while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/rag/corrective?q=error-code&step=decide')
+  const map = page.getByTestId('flowmap')
+  const scene = page.getByTestId('scene')
+  const [mapBox, sceneBox] = [await map.boundingBox(), await scene.boundingBox()]
+  expect((mapBox?.x ?? 0) + (mapBox?.width ?? 0)).toBeLessThanOrEqual(sceneBox?.x ?? 0)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(flowmap(page).getByRole('button', { name: 'Prompt' })).toBeInViewport()
+  await flowmap(page).getByRole('button', { name: 'Prompt' }).click()
+  await expect(page).toHaveURL(/step=prompt/)
+  await expect(scene.getByRole('heading').first()).toBeInViewport()
+})
+
+test('on a phone, choosing a stage in the diagram brings its scene into view', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.goto('/rag/corrective?q=error-code&step=decide')
+  await flowmap(page).getByRole('button', { name: 'Evaluator' }).click()
+  await expect(page).toHaveURL(/step=evaluate/)
+  await expect.poll(async () => (await page.getByTestId('scene').boundingBox())?.y ?? Infinity).toBeLessThan(120)
+})

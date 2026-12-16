@@ -1,5 +1,5 @@
 import { LayoutGroup } from 'motion/react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ProvenanceBadge, TypeIcon } from '../components/badges'
 import { ExplainPanel } from '../components/ExplainPanel'
@@ -25,6 +25,17 @@ const PAGES: readonly { id: PipelineId; label: string }[] = [
   { id: 'hybrid', label: 'Hybrid' },
   { id: 'corrective', label: 'Corrective' },
 ]
+
+// Wide enough for the diagram to stand beside the scene. Narrower, it lies above the scene as a strip.
+const WIDE = window.matchMedia('(min-width: 1100px)')
+const useWide = () =>
+  useSyncExternalStore(
+    (onChange) => {
+      WIDE.addEventListener('change', onChange)
+      return () => WIDE.removeEventListener('change', onChange)
+    },
+    () => WIDE.matches,
+  )
 
 type UrlValue = string | number
 
@@ -65,6 +76,24 @@ export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q,
   const content = byStep[step.id]
   if (!content) throw new Error(`no explanation for step ${step.id}`)
   const question = fixtures.questions.get(q as never)
+  const wide = useWide()
+  const scene = useRef<HTMLElement>(null)
+  const flowMap = (
+    <FlowMap
+      flow={flow}
+      vertical={wide}
+      current={step.nodeId}
+      reached={new Set(trace.steps.map((s) => s.nodeId))}
+      onSelect={(nodeId) => {
+        const first = trace.steps.find((s) => s.nodeId === nodeId)
+        if (!first) return
+        dispatch({ type: 'jump', stepId: first.id })
+        // Bring the scene to the learner when it starts off screen or too low to read.
+        const top = scene.current?.getBoundingClientRect().top
+        if (top !== undefined && (top < 0 || top > window.innerHeight * 0.55)) scene.current?.scrollIntoView()
+      }}
+    />
+  )
 
   return (
     <LayoutGroup id={pipeline}>
@@ -88,18 +117,12 @@ export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q,
               </ul>
             </nav>
           </div>
-          <FlowMap
-            flow={flow}
-            current={step.nodeId}
-            reached={new Set(trace.steps.map((s) => s.nodeId))}
-            onSelect={(nodeId) => {
-              const first = trace.steps.find((s) => s.nodeId === nodeId)
-              if (first) dispatch({ type: 'jump', stepId: first.id })
-            }}
-          />
+          {!wide && flowMap}
         </header>
 
-        <main className="mx-auto w-full max-w-[1240px] flex-1 space-y-5 px-4 py-5 sm:px-7">
+        <div className="flex flex-1">
+        {wide && <aside className="sticky top-0 flex h-[calc(100dvh-4.25rem)] w-[304px] shrink-0 flex-col border-r border-line">{flowMap}</aside>}
+        <main className="mx-auto w-full min-w-0 max-w-[1240px] flex-1 space-y-5 px-4 py-5 sm:px-7">
           <section aria-labelledby="question-heading" className="space-y-3">
             <fieldset>
               <legend id="question-heading" className="flex items-center gap-1.5 text-[13px] font-semibold text-query">
@@ -126,7 +149,7 @@ export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q,
             </div>
           </section>
 
-          <section aria-labelledby="scene-heading" data-testid="scene" className="min-w-0">
+          <section ref={scene} aria-labelledby="scene-heading" data-testid="scene" className="min-w-0 scroll-mt-3">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2 id="scene-heading" className="text-[17px] font-semibold">
                 {state.index + 1}. {content.title}
@@ -138,6 +161,7 @@ export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q,
 
           <ExplainPanel key={step.id} what={content.what} why={content.why} {...content.io(step.payload)} />
         </main>
+        </div>
 
         <footer className="sticky bottom-0 z-20 border-t border-line bg-white px-4 py-3 sm:px-7">
           <Transport state={state} dispatch={dispatch} label={content.title} />

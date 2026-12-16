@@ -166,8 +166,8 @@ export type Step = {
 export type Trace = { pipeline: PipelineId; queryId: string; steps: Step[] }
 
 export type FlowNode = { id: string; label: string; group: string }
-export type FlowEdge = { from: string; to: string }
-export type FlowGraph = { nodes: FlowNode[]; edges: FlowEdge[] }
+export type FlowEdge = { from: string; to: string; label?: string } // label: the condition under which a fork takes this edge
+export type FlowGraph = { nodes: FlowNode[]; edges: FlowEdge[]; note?: string } // note: a line under the diagram, for what boxes and arrows cannot say
 
 export type Pipeline<P> = {
   id: PipelineId

@@ -49,6 +49,7 @@ const INDEXING = 'Indexing'
 const QUERY = 'Query'
 
 const flow: FlowGraph = {
+  note: 'Trigger เลือกทาง: Correct ทำทาง refine, Incorrect ทำทางค้นเว็บ, Ambiguous ทำทั้งสองทาง แล้วรวมกันที่ Prompt',
   nodes: [
     { id: 'embed', label: 'Vector index', group: INDEXING },
     { id: 'retrieve', label: 'Retrieve', group: QUERY },
@@ -68,11 +69,11 @@ const flow: FlowGraph = {
     { from: 'embed', to: 'retrieve' },
     { from: 'retrieve', to: 'evaluate' },
     { from: 'evaluate', to: 'decide' },
-    { from: 'decide', to: 'split' },
+    { from: 'decide', to: 'split', label: 'Correct' },
     { from: 'split', to: 'score-strips' },
     { from: 'score-strips', to: 'filter-strips' },
     { from: 'filter-strips', to: 'prompt' },
-    { from: 'decide', to: 'rewrite' },
+    { from: 'decide', to: 'rewrite', label: 'Incorrect' },
     { from: 'rewrite', to: 'web-search' },
     { from: 'web-search', to: 'score-web' },
     { from: 'score-web', to: 'filter-web' },
