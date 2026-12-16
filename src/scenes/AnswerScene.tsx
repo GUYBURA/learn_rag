@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
 import { Fragment } from 'react'
-import { TypeTag } from '../components/badges'
+import { TypeIcon, TypeTag } from '../components/badges'
 import { glossed } from '../components/Term'
 import { REVEAL_MS_PER_TOKEN } from '../engine/timing'
 import { hasThai } from '../thai/words'
@@ -47,7 +47,27 @@ export function AnswerScene({ payload, animate, speed }: SceneProps<'answer'>) {
       <div>
         <p className="mb-1 flex flex-wrap items-center gap-x-4 text-[13px] text-mute">
           <TypeTag type="llm">คำตอบจาก LLM</TypeTag>
-          <span>เรียก LLM {payload.llmCalls} ครั้ง</span>
+          {payload.baseline ? (
+            // One mark per LLM call, against the same count for the pipeline it is compared with.
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="llm-calls">
+              {[
+                { label: 'เรียก LLM', calls: payload.llmCalls },
+                { label: payload.baseline.label, calls: payload.baseline.llmCalls },
+              ].map((row) => (
+                <span key={row.label} className="inline-flex items-center gap-1.5">
+                  {row.label}
+                  <span aria-hidden="true" className="inline-flex gap-[3px]">
+                    {Array.from({ length: row.calls }, (_, i) => (
+                      <TypeIcon key={i} type="llm" />
+                    ))}
+                  </span>
+                  {row.calls} ครั้ง
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span>เรียก LLM {payload.llmCalls} ครั้ง</span>
+          )}
         </p>
         <p className="max-w-[60rem] text-[20px] leading-[1.7] font-medium" data-testid="answer">
           {payload.tokens.map((token, i) => (

@@ -29,6 +29,36 @@
       "from": "themes",
       "kind": "rewrite",
       "text": "หุ่นยนต์ดูดฝุ่น, ปัญหาที่พบบ่อย, ลูกค้า"
+    },
+    {
+      "id": "error-code/agent-2",
+      "from": "error-code",
+      "kind": "agent",
+      "text": "ความหมายของรหัส E-42 และวิธีแก้"
+    },
+    {
+      "id": "multi-hop/agent-2",
+      "from": "multi-hop",
+      "kind": "agent",
+      "text": "วารีเซลล์ผลิตแบตเตอรี่ที่จังหวัดอะไร"
+    },
+    {
+      "id": "themes/agent-2",
+      "from": "themes",
+      "kind": "agent",
+      "text": "ลูกค้าแจ้งปัญหาแปรงหลักถูกผมพัน"
+    },
+    {
+      "id": "themes/agent-3",
+      "from": "themes",
+      "kind": "agent",
+      "text": "ลูกค้าแจ้งปัญหาแอปเชื่อมต่อ Wi-Fi ไม่ได้"
+    },
+    {
+      "id": "themes/agent-4",
+      "from": "themes",
+      "kind": "agent",
+      "text": "ลูกค้าแจ้งว่าแบตเตอรี่ใช้งานได้สั้นลง"
     }
   ]
 }

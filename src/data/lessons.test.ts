@@ -4,14 +4,15 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Action, PayloadKind, PayloadOf, Trace } from '../engine/types'
+import { agentic, ITERATIONS_RANGE } from '../pipelines/agentic'
 import { corrective, DEFAULT_THRESHOLDS, STRIP_FILTER } from '../pipelines/corrective'
-import { CONTEXT_CHUNKS, PROMPT_INSTRUCTION } from '../pipelines/generate'
+import { chooseAnswer, CONTEXT_CHUNKS, PROMPT_INSTRUCTION, type Passage } from '../pipelines/generate'
 import { hybrid, PER_RETRIEVER_RANGE, RRF_K_RANGE } from '../pipelines/hybrid'
 import { naive } from '../pipelines/naive'
 import { cosine } from '../retrieval/cosine'
 import { rankByScore, type Ranked } from '../retrieval/rank'
 import { fixtures, getQuery, getRerankScores, getStripScore, getStrips } from './fixtures'
-import type { Chunk, ChunkId, Question, Span, Strip } from './types'
+import type { Chunk, ChunkId, Question, QueryId, Span, Strip } from './types'
 
 // The chunks that reach the LLM by default (Naive's top-k, Hybrid's cut): the lessons below must hold there.
 const CONTEXT = CONTEXT_CHUNKS
@@ -288,6 +289,92 @@ describe('lesson: Corrective (the evaluator decides before the LLM sees anything
   })
 })
 
+// Agentic at every max iterations. Each row is what the learner sees on /rag/agentic with that budget.
+describe('lesson: Agentic (the agent chooses its next step, at the cost of more LLM calls)', () => {
+  const step = <K extends PayloadKind>(t: Trace, id: string, kind: K): PayloadOf<K> => {
+    const p = t.steps.find((s) => s.id === id)?.payload
+    if (p?.kind !== kind) throw new Error(`step ${id} has no ${kind} payload`)
+    return p as PayloadOf<K>
+  }
+  const agent = (q: string, maxIterations: number) => agentic.run(q, { maxIterations }, fixtures)
+  const outcome = (t: Trace) => {
+    const a = step(t, 'generate', 'answer')
+    const tools = t.steps.flatMap((s) => (s.payload.kind === 'tool-call' ? [s.payload.tool] : []))
+    return { tools, llmCalls: a.llmCalls, answer: fixtures.answers.get(t.queryId as Question['id'])?.find((x) => x.text === a.tokens.join(''))?.id }
+  }
+  const search = (n: number) => Array<string>(n).fill('search_docs')
+
+  // [question, max iterations, tools called in order, LLM calls, answer the learner sees]
+  const table: [string, number, string[], number, string][] = [
+    ...[1, 2, 3, 4].map((b): [string, number, string[], number, string] => ['battery', b, search(1), 3, 'battery-all-modes']),
+    ['error-code', 1, search(1), 3, 'error-code-agent-e24'],
+    ...[2, 3, 4].map((b): [string, number, string[], number, string] => ['error-code', b, search(2), 5, 'error-code-e42']),
+    ['not-in-corpus', 1, ['lookup_product'], 3, 'not-in-corpus-agent-table'],
+    ...[2, 3, 4].map((b): [string, number, string[], number, string] => ['not-in-corpus', b, ['lookup_product', 'web_search'], 5, 'not-in-corpus-web']),
+    ['multi-hop', 1, search(1), 3, 'multi-hop-agent-half'],
+    ...[2, 3, 4].map((b): [string, number, string[], number, string] => ['multi-hop', b, search(2), 5, 'multi-hop-both-documents']),
+    ...[1, 2, 3, 4].map((b): [string, number, string[], number, string] => ['themes', b, search(b), 2 * b + 1, `themes-agent-${b}`]),
+  ]
+  it('covers every question at every max iterations', () => {
+    expect(table.length).toBe(fixtures.questions.size * ITERATIONS_RANGE.max)
+  })
+  it.each(table)('%s at max iterations %i calls %j, makes %i LLM calls and answers with %s', (q, b, tools, llmCalls, answer) => {
+    expect(outcome(agent(q, b))).toEqual({ tools, llmCalls, answer })
+  })
+
+  // The passages behind the context after each round, rebuilt from the trace, to check the scripted judgments.
+  const contextAfter = (t: Trace, round: number): Passage[] =>
+    step(t, `i${round}-observe`, 'context').items.map((item) => {
+      if (item.source === 'chunk') return byId.get(item.id as ChunkId) as Chunk
+      if (item.source === 'web') return { id: item.id, docId: item.id, start: 0, end: item.text.length, text: item.text } as Passage
+      const span = fixtures.products.get(item.id.replace('product:', '') as never)?.span as Span
+      return { id: item.id, ...span, text: span.quote }
+    })
+
+  it('the agent judges the context enough exactly when it holds the evidence of a correct answer, in every round', () => {
+    for (const q of fixtures.questions.keys()) {
+      const t = agent(q, ITERATIONS_RANGE.max)
+      const plan = fixtures.plans.get(q as QueryId)
+      plan?.rounds.forEach((round, i) => {
+        const best = chooseAnswer(fixtures.answers.get(q) ?? [], contextAfter(t, i + 1))
+        log(`agentic ${q} round ${i + 1}`, { enough: round.judgment.enough, best: best.id })
+        expect(round.judgment.enough, `${q} round ${i + 1}: ${best.id}`).toBe(best.verdict === 'correct')
+      })
+    }
+  })
+
+  it('multi-hop: the second search uses a name only the first round found, and finds the supplier Naive cannot', () => {
+    const t = agent('multi-hop', 2)
+    const round1 = step(t, 'i1-observe', 'context').items.map((x) => x.text).join(' ')
+    const query = step(t, 'i2-act', 'tool-call').input
+    expect(query).toContain('วารีเซลล์')
+    expect(question('multi-hop').text).not.toContain('วารีเซลล์')
+    expect(round1).toContain('วารีเซลล์')
+    const docs = new Set(step(t, 'prompt', 'prompt').parts.flatMap((p) => (p.kind === 'chunk' ? [byId.get(p.id as ChunkId)?.docId] : [])))
+    expect([...docs].sort()).toEqual(['products', 'suppliers'])
+    // Naive at the same context size, and the agent with one round, get only the first half
+    expect(naive.run('multi-hop', naive.defaultParams, fixtures).steps.at(-1)?.payload).toMatchObject({ verdict: 'partial' })
+    expect(step(agent('multi-hop', 1), 'generate', 'answer').verdict).toBe('partial')
+  })
+
+  it('a spent budget says so in the answer, and only then', () => {
+    for (const q of fixtures.questions.keys()) {
+      for (let b = ITERATIONS_RANGE.min; b <= ITERATIONS_RANGE.max; b++) {
+        const t = agent(q, b)
+        const n = t.steps.filter((s) => s.payload.kind === 'agent-judge').length
+        const spent = step(t, `i${n}-judge`, 'agent-judge').next === 'budget-spent'
+        expect(step(t, 'generate', 'answer').tokens.join('').includes('ค้นครบจำนวนรอบที่ตั้งไว้แล้ว'), `${q} at ${b}`).toBe(spent)
+      }
+    }
+  })
+
+  it('themes: more rounds see more tickets, but four rounds of two chunks still leave evidence out', () => {
+    const seen = [1, 2, 3, 4].map((b) => step(agent('themes', b), 'generate', 'answer').gold.filter((g) => g.inContext).length)
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThan(seen[i - 1] as number)
+    expect(seen.at(-1)).toBeLessThan(question('themes').gold.length)
+  })
+})
+
 describe('scripted answers stay honest at every setting', () => {
   // Every trace a learner can reach, per question: Naive at every chunk size and top-k, Hybrid at every control
   // value, Corrective at every pair of thresholds.
@@ -303,6 +390,9 @@ describe('scripted answers stay honest at every setting', () => {
     for (let lo = 0; lo < 100; lo++) {
       for (let hi = lo + 1; hi <= 100; hi++) yield [`corrective ${lo / 100}/${hi / 100}`, corrective.run(q, { lower: lo / 100, upper: hi / 100 }, fixtures)]
     }
+    for (let maxIterations = ITERATIONS_RANGE.min; maxIterations <= ITERATIONS_RANGE.max; maxIterations++) {
+      yield [`agentic max ${maxIterations}`, agentic.run(q, { maxIterations }, fixtures)]
+    }
   }
 
   // Notes that say how much of the corpus the LLM saw, checked against the gold spans really in the prompt.
@@ -312,6 +402,11 @@ describe('scripted answers stay honest at every setting', () => {
     'themes-two-tickets': (spans) => spans.length === 2,
     'themes-one-month': (spans) => new Set(spans.map((s) => s.docId)).size === 1,
     'themes-january': (spans) => spans.every((s) => s.docId === 'tickets-jan'),
+    // The agent's budget answers count tickets per issue and name the months they have not seen.
+    'themes-agent-1': (spans) => spans.length === 3 && spans.every((s) => ['tickets-jan', 'tickets-mar'].includes(s.docId)),
+    'themes-agent-2': (spans) => spans.length === 4 && spans.every((s) => ['tickets-jan', 'tickets-mar'].includes(s.docId)),
+    'themes-agent-3': (spans) => spans.length === 5 && spans.every((s) => s.docId !== 'tickets-feb' && s.docId !== 'tickets-apr'),
+    'themes-agent-4': (spans) => spans.length === 7 && spans.every((s) => s.docId !== 'tickets-feb'),
   }
 
   // A fallback note says nothing in the context answers the question. That must be true wherever it shows, or the

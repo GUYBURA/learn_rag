@@ -1,22 +1,29 @@
 import { fail, int, list, oneOf, record, str, strings } from './parse'
+import agentJson from './source/agent.json'
 import answersJson from './source/answers.json'
 import corpusJson from './source/corpus.json'
 import queriesJson from './source/queries.json'
 import questionsJson from './source/questions.json'
 import webJson from './source/web.json'
 import {
+  MAX_AGENT_ROUNDS,
   PIPELINE_IDS,
+  TOOL_NAMES,
   VERDICTS,
+  type AgentPlan,
+  type AgentRound,
   type Corpus,
   type DocId,
   type DocKind,
   type Document,
   type GeneratedQuery,
   type PipelineId,
+  type ProductRow,
   type QueryId,
   type Question,
   type ScriptedAnswer,
   type Span,
+  type ToolCall,
   type WebPage,
 } from './types'
 
@@ -56,7 +63,7 @@ function parseGenerated(raw: unknown, path: string, questions: ReadonlyMap<Query
   const from = str(r.from, `${path}.from`) as QueryId
   if (!questions.has(from)) fail(`${path}.from`, `unknown question ${from}`)
   if (questions.has(id)) fail(`${path}.id`, `${id} is a question id`)
-  return { id, from, kind: oneOf(r.kind, ['rewrite'] as const, `${path}.kind`), text: str(r.text, `${path}.text`) }
+  return { id, from, kind: oneOf(r.kind, ['rewrite', 'agent'] as const, `${path}.kind`), text: str(r.text, `${path}.text`) }
 }
 
 function parseSpan(raw: unknown, path: string, documents: ReadonlyMap<DocId, { text: string }>): Span {
@@ -86,7 +93,8 @@ function parseNotes(raw: unknown, path: string): Partial<Record<PipelineId, stri
 
 function parseAnswer(raw: unknown, path: string, documents: ReadonlyMap<DocId, { text: string }>): ScriptedAnswer & { fallback: boolean } {
   const r = record(raw, path)
-  const fallback = r.fallback === undefined ? false : r.fallback === true || fail(`${path}.fallback`, 'expected true')
+  const flag = (key: string) => (r[key] === undefined ? false : r[key] === true || fail(`${path}.${key}`, 'expected true'))
+  const fallback = flag('fallback')
   const requiresEvidence = list(r.requiresEvidence, `${path}.requiresEvidence`).map((s, i) =>
     parseSpan(s, `${path}.requiresEvidence[${i}]`, documents),
   )
@@ -99,6 +107,7 @@ function parseAnswer(raw: unknown, path: string, documents: ReadonlyMap<DocId, {
     note: str(r.note, `${path}.note`),
     notes: parseNotes(r.notes, `${path}.notes`),
     requiresEvidence,
+    budgetSpent: flag('budgetSpent'),
     fallback,
   }
 }
@@ -124,6 +133,59 @@ function groupAnswers(
   return grouped
 }
 
+type Known = {
+  questions: ReadonlyMap<QueryId, Question>
+  generated: ReadonlyMap<QueryId, GeneratedQuery>
+  searches: ReadonlyMap<QueryId, readonly DocId[]>
+  products: ReadonlyMap<string, ProductRow>
+}
+
+// A tool call of the plan for `queryId`. A search runs the question itself or a query the agent wrote for it; a web
+// search needs scripted results.
+function parseCall(raw: unknown, path: string, queryId: QueryId, known: Known): ToolCall {
+  const r = record(raw, path)
+  const tool = oneOf(r.tool, TOOL_NAMES, `${path}.tool`)
+  if (tool === 'lookup_product') {
+    const products = strings(r.products, `${path}.products`)
+    if (products.length === 0) fail(`${path}.products`, 'expected at least one product')
+    for (const id of products) if (!known.products.has(id)) fail(`${path}.products`, `unknown product ${id}`)
+    return { tool, products }
+  }
+  const query = str(r.query, `${path}.query`) as QueryId
+  if (tool === 'web_search') {
+    if (!known.searches.has(query) || known.generated.get(query)?.from !== queryId) fail(`${path}.query`, `no web results for ${query} of ${queryId}`)
+    return { tool, query }
+  }
+  const own = query === queryId || (known.generated.get(query)?.from === queryId && known.generated.get(query)?.kind === 'agent')
+  if (!own) fail(`${path}.query`, `${query} is neither ${queryId} nor an agent query registered for it`)
+  return { tool, query }
+}
+
+function parsePlan(raw: unknown, path: string, known: Known): AgentPlan {
+  const r = record(raw, path)
+  const queryId = str(r.queryId, `${path}.queryId`) as QueryId
+  if (!known.questions.has(queryId)) fail(`${path}.queryId`, `unknown question ${queryId}`)
+  const rounds = list(r.rounds, `${path}.rounds`).map((raw, i): AgentRound => {
+    const p = `${path}.rounds[${i}]`
+    const round = record(raw, p)
+    const judgment = record(round.judgment, `${p}.judgment`)
+    const enough = judgment.enough
+    if (typeof enough !== 'boolean') fail(`${p}.judgment.enough`, 'expected a boolean')
+    return {
+      thought: str(round.thought, `${p}.thought`),
+      call: parseCall(round.call, `${p}.call`, queryId, known),
+      judgment: { enough, text: str(judgment.text, `${p}.judgment.text`) },
+    }
+  })
+  const last = rounds.length - 1
+  if (rounds.length === 0 || rounds.length > MAX_AGENT_ROUNDS) fail(`${path}.rounds`, `expected 1 to ${MAX_AGENT_ROUNDS} rounds`)
+  if (rounds.some((round, i) => round.judgment.enough && i < last)) fail(`${path}.rounds`, 'only the last round may be judged enough')
+  if (!rounds[last]?.judgment.enough && rounds.length < MAX_AGENT_ROUNDS) {
+    fail(`${path}.rounds`, `a plan never judged enough must play all ${MAX_AGENT_ROUNDS} rounds`)
+  }
+  return { queryId, rounds }
+}
+
 function byId<V extends { id: string }>(items: V[], path: string): ReadonlyMap<V['id'], V> {
   const map = new Map<V['id'], V>()
   for (const item of items) {
@@ -135,8 +197,16 @@ function byId<V extends { id: string }>(items: V[], path: string): ReadonlyMap<V
 
 const NO_WEB = { pages: [], searches: [] }
 const NO_QUERIES = { queries: [] }
+const NO_AGENT = { products: [], plans: [] }
 
-export function parseCorpus(corpusRaw: unknown, questionsRaw: unknown, answersRaw: unknown, webRaw: unknown = NO_WEB, queriesRaw: unknown = NO_QUERIES): Corpus {
+export function parseCorpus(
+  corpusRaw: unknown,
+  questionsRaw: unknown,
+  answersRaw: unknown,
+  webRaw: unknown = NO_WEB,
+  queriesRaw: unknown = NO_QUERIES,
+  agentRaw: unknown = NO_AGENT,
+): Corpus {
   const docs = list(record(corpusRaw, 'corpus').documents, 'corpus.documents')
   const documents = byId(
     docs.map((d, i) => parseDocument(d, `corpus.documents[${i}]`)),
@@ -167,9 +237,24 @@ export function parseCorpus(corpusRaw: unknown, questionsRaw: unknown, answersRa
     for (const id of results) if (!web.has(id)) fail(`${path}.results`, `unknown web page ${id}`)
     searches.set(query, results)
   })
-  // Answer evidence may quote a document or, for an answer written from CRAG's web search, a web page.
+  // Answer evidence may quote a document or, for an answer written from a web search, a web page.
   const quotable = new Map<DocId, { text: string }>([...documents, ...web])
-  return { documents, questions, answers: groupAnswers(answersRaw, questions, quotable), web, generated, searches }
+  const agent = record(agentRaw, 'agent')
+  const products = byId(
+    list(agent.products, 'agent.products').map((raw, i) => {
+      const r = record(raw, `agent.products[${i}]`)
+      return { id: str(r.id, `agent.products[${i}].id`), span: parseSpan(r.row, `agent.products[${i}].row`, documents) }
+    }),
+    'agent.products',
+  )
+  const known = { questions, generated, searches, products }
+  const plans = new Map<QueryId, AgentPlan>()
+  list(agent.plans, 'agent.plans').forEach((raw, i) => {
+    const plan = parsePlan(raw, `agent.plans[${i}]`, known)
+    if (plans.has(plan.queryId)) fail('agent.plans', `two plans for ${plan.queryId}`)
+    plans.set(plan.queryId, plan)
+  })
+  return { documents, questions, answers: groupAnswers(answersRaw, questions, quotable), web, generated, searches, products, plans }
 }
 
-export const corpus: Corpus = parseCorpus(corpusJson, questionsJson, answersJson, webJson, queriesJson)
+export const corpus: Corpus = parseCorpus(corpusJson, questionsJson, answersJson, webJson, queriesJson, agentJson)

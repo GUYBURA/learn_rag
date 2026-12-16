@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import fixturesJson from './generated/fixtures.json'
 import { UnknownQueryError, fixtures, getQuery, getRerankScores, getSearchResults, getStripScore, getStrips, parseFixtures } from './fixtures'
 import { DataError } from './parse'
+import agentJson from './source/agent.json'
 import answersJson from './source/answers.json'
+import corpusJson from './source/corpus.json'
+import queriesJson from './source/queries.json'
+import questionsJson from './source/questions.json'
+import webJson from './source/web.json'
 import { corpus, parseCorpus } from './source'
 import { CHUNK_SIZES, type StripId } from './types'
 
@@ -133,7 +138,7 @@ describe('fixtures boundary', () => {
 
   it('registers a rewrite with a query fixture and web results for every question, and throws for anything unknown', () => {
     for (const q of corpus.questions.keys()) {
-      const rewrites = [...corpus.generated.values()].filter((g) => g.from === q)
+      const rewrites = [...corpus.generated.values()].filter((g) => g.from === q && g.kind === 'rewrite')
       expect(rewrites).toHaveLength(1)
       for (const g of rewrites) {
         expect(getQuery(fixtures, g.id).text).toBe(g.text)
@@ -144,5 +149,36 @@ describe('fixtures boundary', () => {
     expect(() => getStripScore(fixtures, 'nope', 'M:faq:0/0' as StripId)).toThrow(UnknownQueryError)
     expect(() => getStripScore(fixtures, 'battery', 'nope' as StripId)).toThrow()
     expect(() => getSearchResults(fixtures, 'nope')).toThrow()
+  })
+})
+
+describe('agent plans (src/data/source/agent.json)', () => {
+  type Raw = { plans: { queryId: string; rounds: { call: Record<string, unknown>; judgment: { enough: boolean } }[] }[]; products: { id: string }[] }
+  const parse = (edit: (raw: Raw) => void) => {
+    const raw = structuredClone(agentJson) as unknown as Raw
+    edit(raw)
+    return () => parseCorpus(corpusJson, questionsJson, answersJson, webJson, queriesJson, raw)
+  }
+  const plan = (raw: Raw, q: string) => raw.plans.find((p) => p.queryId === q) as Raw['plans'][number]
+
+  it('loads a plan per question, the product table, and the budget answers', () => {
+    expect(parse(() => {})).not.toThrow()
+    expect([...corpus.products.keys()].sort()).toEqual(['FJ-300', 'FJ-500', 'FJ-700'])
+    expect(corpus.answers.get('multi-hop' as never)?.filter((a) => a.budgetSpent).map((a) => a.id)).toEqual(['multi-hop-agent-half'])
+    expect([...corpus.generated.values()].filter((g) => g.kind === 'agent').map((g) => g.id)).toContain('multi-hop/agent-2')
+  })
+
+  it('rejects a plan the loop cannot play', () => {
+    // judged enough before the last round
+    expect(parse((r) => void (plan(r, 'themes').rounds[0]!.judgment.enough = true))).toThrow(DataError)
+    // never enough, but stops before max iterations
+    expect(parse((r) => void plan(r, 'themes').rounds.pop())).toThrow(DataError)
+    // a query that is not registered, or belongs to another question
+    expect(parse((r) => void (plan(r, 'multi-hop').rounds[1]!.call.query = 'multi-hop/agent-9'))).toThrow(DataError)
+    expect(parse((r) => void (plan(r, 'multi-hop').rounds[1]!.call.query = 'themes/agent-2'))).toThrow(DataError)
+    // a product the table does not have
+    expect(parse((r) => void (plan(r, 'not-in-corpus').rounds[0]!.call.products = ['FJ-900']))).toThrow(DataError)
+    // two plans for one question
+    expect(parse((r) => void r.plans.push(plan(r, 'battery')))).toThrow(DataError)
   })
 })

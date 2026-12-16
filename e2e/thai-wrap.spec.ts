@@ -147,6 +147,7 @@ const SWEEP: [string, string[]][] = [
   ['naive', ['battery', 'error-code', 'not-in-corpus', 'multi-hop', 'themes']],
   ['hybrid', ['battery', 'error-code', 'not-in-corpus', 'multi-hop', 'themes']],
   ['corrective', ['battery', 'error-code', 'not-in-corpus']],
+  ['agentic', ['multi-hop', 'not-in-corpus']],
 ]
 for (const [pipeline, questions] of SWEEP) {
   for (const q of questions) {

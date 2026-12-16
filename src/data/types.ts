@@ -54,10 +54,13 @@ export type ScriptedAnswer = {
   // A note in place of `note` for one pipeline, where `note`'s account of why the evidence was missed is not true
   notes: Readonly<Partial<Record<PipelineId, string>>>
   requiresEvidence: readonly Span[]
+  // Written for an agent that stopped with its rounds spent and says its answer is incomplete. Only such an agent
+  // can give it, and for that agent it comes before the others.
+  budgetSpent: boolean
 }
 
-// A scripted web search result. Not part of the corpus: only CRAG's web search returns it. Its id shares the DocId
-// space so answer evidence can quote it. Every site is fictional (.example).
+// A scripted web search result. Not part of the corpus: only a web search (CRAG's, the agent's) returns it. Its id
+// shares the DocId space so answer evidence can quote it. Every site is fictional (.example).
 export type WebPage = {
   id: DocId
   title: string
@@ -65,14 +68,35 @@ export type WebPage = {
   text: string
 }
 
-// A query an LLM would write mid-pipeline, such as CRAG's rewrite for web search. Scripted, and registered in
-// data/source/ so tools/ builds its fixtures like a question's.
+// A query an LLM would write mid-pipeline: CRAG's rewrite for web search, or an agent's own search. Scripted, and
+// registered in data/source/ so tools/ builds its fixtures like a question's.
 export type GeneratedQuery = {
   id: QueryId
   from: QueryId // the question it was written from
-  kind: 'rewrite'
+  kind: 'rewrite' | 'agent'
   text: string
 }
+
+// A row of the product table the agent's lookup_product reads. Scripted, and grounded: the row is a line of the
+// products document, so evidence is checked against it as against a chunk.
+export type ProductRow = { id: string; span: Span }
+
+export const TOOL_NAMES = ['search_docs', 'lookup_product', 'web_search'] as const
+export type ToolName = (typeof TOOL_NAMES)[number]
+
+// What an agent asks a tool for. A query is registered with fixtures: a question, or a generated query of it.
+export type ToolCall =
+  | { tool: 'search_docs'; query: QueryId }
+  | { tool: 'lookup_product'; products: readonly string[] }
+  | { tool: 'web_search'; query: QueryId }
+
+// One round of an agent, scripted: what it thinks, the tool it calls, and whether it then judges the context enough.
+export type AgentRound = { thought: string; call: ToolCall; judgment: { enough: boolean; text: string } }
+
+export const MAX_AGENT_ROUNDS = 4
+// The rounds an agent plays for a question. Only the last round may be judged enough, and a plan that never is
+// runs the full MAX_AGENT_ROUNDS, so every budget from 1 to the maximum has a round to play.
+export type AgentPlan = { queryId: QueryId; rounds: readonly AgentRound[] }
 
 export type Corpus = {
   documents: ReadonlyMap<DocId, Document>
@@ -81,6 +105,8 @@ export type Corpus = {
   web: ReadonlyMap<DocId, WebPage>
   generated: ReadonlyMap<QueryId, GeneratedQuery>
   searches: ReadonlyMap<QueryId, readonly DocId[]> // the pages a generated query returns, in order
+  products: ReadonlyMap<string, ProductRow>
+  plans: ReadonlyMap<QueryId, AgentPlan>
 }
 
 export type Point2d = readonly [number, number]

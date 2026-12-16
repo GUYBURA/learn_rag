@@ -118,6 +118,21 @@ export const GLOSSARY = {
     aliases: ['strips', 'strip'],
     text: 'ท่อนข้อความที่เล็กกว่า chunk ในเว็บนี้คือหนึ่งบรรทัดของเอกสาร หรือหนึ่งย่อหน้าของหน้าเว็บ CRAG ให้คะแนนทีละ strip เพื่อเก็บเฉพาะส่วนที่ตอบคำถาม',
   },
+  agent: {
+    term: 'agent',
+    aliases: ['agents', 'agent'],
+    text: 'LLM ที่ทำงานเป็นวง คิดว่ายังขาดอะไร เลือก tool มาใช้ ดูผล แล้วตัดสินว่าพอหรือยัง ขั้นถัดไปจึงขึ้นกับสิ่งที่มันเพิ่งเจอ ไม่ได้กำหนดไว้ล่วงหน้า',
+  },
+  tool: {
+    term: 'tool',
+    aliases: ['tools', 'tool'],
+    text: 'ความสามารถที่โปรแกรมเปิดให้ LLM เรียกใช้ เช่น ค้นเอกสาร เปิดตารางสินค้า หรือค้นเว็บ LLM แค่เขียนว่าจะเรียก tool ไหนด้วยค่าอะไร โปรแกรมเป็นคนเรียกจริงแล้วส่งผลกลับไปให้อ่าน',
+  },
+  iteration: {
+    term: 'iteration',
+    aliases: ['max iterations', 'iterations', 'iteration'],
+    text: 'หนึ่งรอบของ agent คือคิด เรียก tool ดูผล และตัดสินว่าพอหรือยัง max iterations คือจำนวนรอบสูงสุดที่ยอมให้วน กันไม่ให้ agent วนไม่จบและเรียก LLM ไม่หยุด',
+  },
 } as const satisfies Record<string, GlossaryEntry>
 
 export type TermId = keyof typeof GLOSSARY

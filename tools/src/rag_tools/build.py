@@ -17,6 +17,7 @@ import numpy as np
 from rag_tools.chunking import CHUNK_PARAMS, chunk_spans
 from rag_tools.corpus import (
     GENERATED_DIR,
+    GENERATED_KINDS,
     Answer,
     Document,
     GeneratedQuery,
@@ -119,7 +120,11 @@ def build() -> dict:
     generated = load_generated_queries(questions)
     embedder = Embedder()
     chunks, projections = build_chunks(docs, embedder)
-    queries = build_queries(questions, embedder, projections) | build_queries(generated, embedder, projections)
+    # One batch per kind of query: padding within a batch moves the last digit of a vector, so adding an agent query
+    # must not change the numbers of the questions or of CRAG's rewrites.
+    queries = build_queries(questions, embedder, projections)
+    for kind in GENERATED_KINDS:
+        queries |= build_queries([g for g in generated if g.kind == kind], embedder, projections)
     reranker = Reranker()
     rerank = build_rerank(questions, chunks["M"], reranker)
     strips = build_strips(docs, chunks["M"], pages)

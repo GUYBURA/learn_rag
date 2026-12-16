@@ -1,4 +1,5 @@
 import type { StepPayload } from '../engine/types'
+import { AgentJudgeScene, AgentThinkScene, ContextScene, ProductTableScene, ToolCallScene } from './AgentScenes'
 import { AnswerScene } from './AnswerScene'
 import { ChunkingScene } from './ChunkingScene'
 import { DocumentScene } from './DocumentScene'
@@ -47,5 +48,15 @@ export function SceneView({ payload, animate, speed = 1 }: Props) {
       return <RewriteScene payload={payload} animate={animate} speed={speed} />
     case 'web-search':
       return <WebSearchScene payload={payload} animate={animate} speed={speed} />
+    case 'product-table':
+      return <ProductTableScene payload={payload} animate={animate} speed={speed} />
+    case 'agent-think':
+      return <AgentThinkScene payload={payload} animate={animate} speed={speed} />
+    case 'tool-call':
+      return <ToolCallScene payload={payload} animate={animate} speed={speed} />
+    case 'context':
+      return <ContextScene payload={payload} animate={animate} speed={speed} />
+    case 'agent-judge':
+      return <AgentJudgeScene payload={payload} animate={animate} speed={speed} />
   }
 }

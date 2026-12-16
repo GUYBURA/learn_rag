@@ -1,7 +1,7 @@
-import type { Fixtures, PipelineId, Verdict } from '../data/types'
+import type { Fixtures, PipelineId, ToolName, Verdict } from '../data/types'
 import type { Action, Thresholds, Zone } from '../retrieval/crag'
 
-export type { Action, PipelineId, Thresholds, Verdict, Zone }
+export type { Action, PipelineId, Thresholds, ToolName, Verdict, Zone }
 
 export type Provenance = 'live' | 'precomputed' | 'scripted'
 
@@ -13,7 +13,8 @@ export type EvidenceCheck = { docTitle: string; quote: string; inContext: boolea
 export type PromptPart =
   | { kind: 'instruction'; text: string }
   | { kind: 'chunk'; id: string; number: number; docTitle: string; text: string } // a chunk, or a strip of one
-  | { kind: 'web'; id: string; number: number; title: string; site: string; text: string } // a strip of a web page
+  | { kind: 'web'; id: string; number: number; title: string; site: string; text: string } // a web page, or a strip of one
+  | { kind: 'product'; id: string; number: number; product: string; text: string } // a row of the product table
   | { kind: 'question'; text: string }
 
 export type RankRow = {
@@ -29,7 +30,7 @@ export type RankRow = {
 
 // Where a ranking is cut: rows ranked below `k` go no further, nor do rows scoring under `min`, when set.
 // `param` names what sets k.
-export type Cut = { k: number; param: string; to: 'llm' | 'fusion' | 'evaluator'; min?: { value: number; param: string } }
+export type Cut = { k: number; param: string; to: 'llm' | 'fusion' | 'evaluator' | 'context'; min?: { value: number; param: string } }
 
 // What a ranking's scores are computed from, which decides what the scene says about them.
 // 'evaluator': the reranker standing in for CRAG's fine-tuned T5 evaluator.
@@ -55,6 +56,13 @@ export type FusionList = {
   metric: string
   rows: readonly { id: string; docTitle: string; score: number; rank: number }[]
 }
+
+// Where an agent is in its loop: round `iteration` of at most `budget`, and the LLM calls made so far, this step's
+// included.
+export type Round = { iteration: number; budget: number; llmCalls: number }
+
+// What one round of an agent added to its context. Passages keep their id from the step that found them.
+export type ContextItem = { id: string; round: number; source: 'chunk' | 'web' | 'product'; title: string; text: string }
 
 export type FusionRow = {
   id: string
@@ -128,10 +136,44 @@ export type StepPayload =
       query: { id: string; text: string }
     }
   | {
-      // What the web search returned: each page split into the paragraphs CRAG scores as strips
+      // What the web search returned, each page in paragraphs. `split`: the paragraphs go on as strips (CRAG);
+      // otherwise each page goes on whole.
       kind: 'web-search'
       query: string
+      split: boolean
       pages: readonly { id: string; title: string; site: string; paragraphs: readonly { id: string; text: string }[] }[]
+    }
+  | { kind: 'product-table'; rows: readonly { id: string; product: string; text: string }[] } // rows looked up, in order
+  | {
+      // An agent's thought and the tool it chose, from the tools it is offered
+      kind: 'agent-think'
+      round: Round
+      thought: string
+      tools: readonly { name: ToolName; description: string }[]
+      call: { tool: ToolName; input: string }
+    }
+  | {
+      // The tool the agent called, with what it was given and what it returned
+      kind: 'tool-call'
+      tool: ToolName
+      input: string
+      result: Extract<StepPayload, { kind: 'ranking' | 'web-search' | 'product-table' }>
+    }
+  | {
+      // The agent's context after a round: everything found so far, in the order found, and what this round added
+      kind: 'context'
+      round: Round
+      items: readonly ContextItem[]
+      repeated: readonly { id: string; title: string; round: number }[] // found again this round, already held
+      chars: readonly number[] // context length after each round so far
+    }
+  | {
+      // Whether the agent judged its context enough, and what happens next: answer, another round, or answer with
+      // what it has because the rounds are spent
+      kind: 'agent-judge'
+      round: Round
+      text: string
+      next: 'answer' | 'loop' | 'budget-spent'
     }
   | {
       kind: 'fusion'
@@ -149,6 +191,7 @@ export type StepPayload =
       basis: readonly EvidenceCheck[] // what this answer was written from
       gold: readonly EvidenceCheck[] // what a full answer needs
       llmCalls: number
+      baseline?: { label: string; llmCalls: number } // another pipeline's calls for the same question, to compare
     }
 
 export type PayloadKind = StepPayload['kind']
@@ -166,7 +209,8 @@ export type Step = {
 export type Trace = { pipeline: PipelineId; queryId: string; steps: Step[] }
 
 export type FlowNode = { id: string; label: string; group: string }
-export type FlowEdge = { from: string; to: string; label?: string } // label: the condition under which a fork takes this edge
+// label: the condition under which a fork takes this edge. back: the edge returns to an earlier stage, closing a loop.
+export type FlowEdge = { from: string; to: string; label?: string; back?: true }
 export type FlowGraph = { nodes: FlowNode[]; edges: FlowEdge[]; note?: string } // note: a line under the diagram, for what boxes and arrows cannot say
 
 export type Pipeline<P> = {

@@ -2,8 +2,8 @@ import { motion } from 'motion/react'
 import { TypeIcon, TypeTag } from '../components/badges'
 import { useTempo, type SceneProps } from './motion'
 
-// The pages a web search returned for the rewritten query, each already split into paragraphs: the strips the
-// evaluator scores next. Every site here is fictional.
+// The pages a web search returned for its query, in paragraphs. Split, the paragraphs are the strips CRAG's evaluator
+// scores next; otherwise each page goes on whole. Every site here is fictional.
 export function WebSearchScene({ payload, animate, speed }: SceneProps<'web-search'>) {
   const { fade, move, secs } = useTempo(animate, speed)
   const paragraphs = payload.pages.reduce((n, p) => n + p.paragraphs.length, 0)
@@ -15,7 +15,7 @@ export function WebSearchScene({ payload, animate, speed }: SceneProps<'web-sear
         <span className="font-medium">{payload.query}</span>
       </p>
       <p className="text-[14px] text-mute">
-        ได้ {payload.pages.length} หน้า แบ่งตามย่อหน้าได้ {paragraphs} strips · ผลค้นเว็บในเว็บนี้เขียนเตรียมไว้ ทุกเว็บไซต์และชื่อเป็นของสมมติ
+        ได้ {payload.pages.length} หน้า{payload.split ? ` แบ่งตามย่อหน้าได้ ${paragraphs} strips` : ' ใช้ทั้งหน้า'} · ผลค้นเว็บในเว็บนี้เขียนเตรียมไว้ ทุกเว็บไซต์และชื่อเป็นของสมมติ
       </p>
       <ol className="space-y-3">
         {payload.pages.map((page, i) => (
@@ -36,8 +36,8 @@ export function WebSearchScene({ payload, animate, speed }: SceneProps<'web-sear
             </div>
             <ol className="space-y-1.5 px-3 py-2">
               {page.paragraphs.map((p, j) => (
-                <li key={p.id} data-strip={p.id} className="grid grid-cols-[1.75rem_minmax(0,1fr)] text-[15px] leading-[1.75]">
-                  <span className="pt-[3px] text-[11px] font-semibold text-mute">s{j + 1}</span>
+                <li key={p.id} data-strip={p.id} className={`text-[15px] leading-[1.75] ${payload.split ? 'grid grid-cols-[1.75rem_minmax(0,1fr)]' : ''}`}>
+                  {payload.split && <span className="pt-[3px] text-[11px] font-semibold text-mute">s{j + 1}</span>}
                   <span>{p.text}</span>
                 </li>
               ))}

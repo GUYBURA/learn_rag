@@ -1,6 +1,6 @@
 import pytest
 
-from rag_tools.corpus import assert_bmp, load_answers, load_documents, load_questions
+from rag_tools.corpus import GENERATED_KINDS, assert_bmp, load_answers, load_documents, load_generated_queries, load_questions
 from rag_tools.evidence import locate
 
 QUESTION_IDS = ["battery", "error-code", "not-in-corpus", "multi-hop", "themes"]
@@ -54,3 +54,11 @@ def test_answers_end_in_one_fallback_and_cite_real_spans() -> None:
         assert len(mine) >= 2
         assert mine[-1].fallback and not mine[-1].requires_evidence
         assert all(a.requires_evidence for a in mine[:-1])
+
+
+def test_generated_queries_are_rewrites_and_agent_queries() -> None:
+    queries = load_generated_queries(load_questions(load_documents()))
+    assert {q.kind for q in queries} == set(GENERATED_KINDS)
+    assert {q.source for q in queries if q.kind == "rewrite"} == set(QUESTION_IDS)  # one rewrite per question
+    agent = {q.id: q for q in queries if q.kind == "agent"}
+    assert agent["multi-hop/agent-2"].text == "วารีเซลล์ผลิตแบตเตอรี่ที่จังหวัดอะไร"

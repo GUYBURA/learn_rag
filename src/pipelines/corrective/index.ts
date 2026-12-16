@@ -209,6 +209,7 @@ function run(queryId: string, params: CorrectiveParams, data: Fixtures): Trace {
       step('web-search', 'scripted', 3500, {
         kind: 'web-search',
         query: rewrite.text,
+        split: true,
         pages: pages.map((p) => ({ id: p.id, title: p.title, site: p.site, paragraphs: getStrips(data, p.id).map((s) => ({ id: s.id, text: s.text })) })),
       }),
       step('score-web', 'precomputed', 3500, evaluatorRanking(external.scored.map(stripRow), null)),

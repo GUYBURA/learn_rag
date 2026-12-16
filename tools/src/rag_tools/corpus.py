@@ -120,7 +120,8 @@ def load_web(docs: list[Document], source_dir: Path = SOURCE_DIR) -> tuple[list[
 
 @dataclass(frozen=True)
 class GeneratedQuery:
-    """A query an LLM would write mid-pipeline (CRAG's rewrite), scripted here and registered so it gets fixtures."""
+    """A query an LLM would write mid-pipeline (CRAG's rewrite, an agent's search), scripted here and registered so it
+    gets fixtures."""
 
     id: str
     source: str  # the question it was generated from
@@ -128,7 +129,7 @@ class GeneratedQuery:
     text: str
 
 
-GENERATED_KINDS = ("rewrite",)
+GENERATED_KINDS = ("rewrite", "agent")
 
 
 def load_generated_queries(questions: list[Question], source_dir: Path = SOURCE_DIR) -> list[GeneratedQuery]:

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { agentic } from '../pipelines/agentic'
 import { corrective } from '../pipelines/corrective'
 import { hybrid } from '../pipelines/hybrid'
 import { naive } from '../pipelines/naive'
 import { flowSegments, type Segment } from './FlowMap'
 
-const shape = (segments: Segment[]) => segments.map((s) => (s.kind === 'node' ? s.node.id : s.lanes.map((lane) => lane.map((n) => n.id))))
+const shape = (segments: Segment[]) =>
+  segments.map((s) => (s.kind === 'node' ? s.node.id : s.kind === 'loop' ? { loop: s.nodes.map((n) => n.id), again: s.again, exit: s.exit } : s.lanes.map((lane) => lane.map((n) => n.id))))
 
 describe('flowSegments', () => {
   it('lays a straight pipeline out one stage after another', () => {
@@ -28,5 +30,20 @@ describe('flowSegments', () => {
       'prompt',
       'generate',
     ])
+  })
+
+  it("wraps the agent's round in a loop, labelled with when it goes round again and when it leaves", () => {
+    expect(shape(flowSegments(agentic.flow, 'Indexing'))).toEqual(['embed'])
+    expect(shape(flowSegments(agentic.flow, 'Query'))).toEqual([
+      { loop: ['think', 'act', 'observe', 'judge'], again: 'ยังไม่พอ', exit: 'พอแล้ว หรือครบรอบ' },
+      'prompt',
+      'generate',
+    ])
+  })
+
+  it('refuses a loop whose body is not a single line of stages', () => {
+    const flow = structuredClone(agentic.flow)
+    flow.edges.push({ from: 'think', to: 'observe' })
+    expect(() => flowSegments(flow, 'Query')).toThrow()
   })
 })

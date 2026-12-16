@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { fixtures } from '../../data/fixtures'
+import { MAX_AGENT_ROUNDS } from '../../data/types'
+import { AGENTIC_STEP_IDS, agentic } from '../../pipelines/agentic'
 import { CORRECTIVE_STEP_IDS, corrective } from '../../pipelines/corrective'
 import { hybrid, HYBRID_STEP_IDS } from '../../pipelines/hybrid'
 import { naive, NAIVE_STEP_IDS } from '../../pipelines/naive'
+import { agenticContent } from './agentic'
 import { correctiveContent } from './corrective'
 import { countWords } from './explain'
 import { GLOSSARY, glossSegments, type TermId } from './glossary'
@@ -21,6 +24,28 @@ describe('Thai explanations', () => {
 
   it('cover every Corrective step', () => {
     expect(Object.keys(correctiveContent).sort()).toEqual([...CORRECTIVE_STEP_IDS].sort())
+  })
+
+  it('cover every Agentic step, naming the round in each round step', () => {
+    expect(Object.keys(agenticContent).sort()).toEqual([...AGENTIC_STEP_IDS].sort())
+    expect(agenticContent['i3-judge'].title).toMatch(/^รอบ 3: /)
+  })
+
+  it.each(AGENTIC_STEP_IDS)('agentic %s: what and why stay within 80 words', (id) => {
+    const { what, why } = agenticContent[id]
+    expect(countWords(`${what} ${why}`)).toBeLessThanOrEqual(80)
+  })
+
+  it('reads input and output from every real Agentic step payload, at every max iterations', () => {
+    for (const q of fixtures.questions.keys()) {
+      for (let maxIterations = 1; maxIterations <= MAX_AGENT_ROUNDS; maxIterations++) {
+        for (const step of agentic.run(q, { maxIterations }, fixtures).steps) {
+          const io = agenticContent[step.id as keyof typeof agenticContent].io(step.payload)
+          expect(io.input.length).toBeGreaterThan(0)
+          expect(io.output.length).toBeGreaterThan(0)
+        }
+      }
+    }
   })
 
   it.each(CORRECTIVE_STEP_IDS)('corrective %s: what and why stay within 80 words', (id) => {
@@ -82,7 +107,7 @@ describe('Thai explanations', () => {
 
 describe('glossary', () => {
   const ids = Object.keys(GLOSSARY) as TermId[]
-  const prose = [...Object.values(naiveContent), ...Object.values(hybridContent), ...Object.values(correctiveContent)].flatMap((e) => [e.what, e.why])
+  const prose = [naiveContent, hybridContent, correctiveContent, agenticContent].flatMap((c) => Object.values(c)).flatMap((e) => [e.what, e.why])
   const linked = (texts: readonly string[]) => new Set(glossSegments(texts).flat().flatMap((s) => (typeof s === 'string' ? [] : [s.termId])))
 
   it('every term is met, and so can be opened, in the explanations of a pipeline', () => {

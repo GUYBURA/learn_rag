@@ -12,6 +12,7 @@ import { buildPrompt, CONTEXT_CHUNKS, docTitle, generate } from '../generate'
 export type NaiveParams = { chunkSize: ChunkSize; topK: number }
 
 export const TOP_K_RANGE = { min: 1, max: 8 } as const
+export const LLM_CALLS = 1 // Naive calls the LLM once, to write the answer
 
 export const NAIVE_STEP_IDS = ['load', 'chunk', 'embed', 'store', 'embed-query', 'score', 'top-k', 'prompt', 'generate'] as const
 export type NaiveStepId = (typeof NAIVE_STEP_IDS)[number]
@@ -74,7 +75,7 @@ function run(queryId: string, params: NaiveParams, data: Fixtures): Trace {
   const points = chunks.map((c) => ({ id: c.id, docTitle: title(data, c), xy: c.xy }))
 
   const rows = ranked.map((r) => ({ id: r.item.id, docTitle: title(data, r.item), text: r.item.text, score: r.score, rank: r.rank }))
-  const answer = generate('naive', queryId, context, data, 1)
+  const answer = generate('naive', queryId, context, data, LLM_CALLS)
   const step = (id: NaiveStepId, provenance: Step['provenance'], durationMs: number, payload: StepPayload): Step => ({
     id,
     nodeId: id,

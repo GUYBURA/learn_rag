@@ -33,6 +33,7 @@ const DESTINATION: Record<Cut['to'], { band: string; kept: string }> = {
   llm: { band: 'ใต้เส้นนี้ LLM ไม่เห็น', kept: 'ส่งต่อให้ LLM' },
   fusion: { band: 'ใต้เส้นนี้ไม่ได้ไปต่อที่ RRF', kept: 'ไปต่อที่ RRF' },
   evaluator: { band: 'ใต้เส้นนี้ไม่ได้ไปให้ evaluator ตรวจ', kept: 'ไปให้ evaluator ตรวจ' },
+  context: { band: 'ใต้เส้นนี้ไม่ได้เข้า context ของ agent', kept: 'เข้า context ของ agent' },
 }
 
 const cutRule = (cut: Cut) => `${cut.min ? `${cut.min.param} ${cut.min.value.toFixed(2)} และ ` : ''}${cut.param} = ${cut.k}`

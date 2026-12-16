@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentStep, initPlayer, playerReducer, type PlayerAction, type PlayerState } from './player'
+import { currentStep, initPlayer, playerReducer, stepForNode, stepForRound, type PlayerAction, type PlayerState } from './player'
 import type { Step } from './types'
 
 const step = (id: string): Step => ({
@@ -123,5 +123,35 @@ describe('determinism', () => {
   it('the same actions from the same start give the same state', () => {
     const actions: PlayerAction[] = [{ type: 'play' }, { type: 'tick' }, { type: 'prev' }, { type: 'speed', speed: 0.5 }, { type: 'next' }]
     expect(run(initPlayer(steps), ...actions)).toEqual(run(initPlayer(steps), ...actions))
+  })
+})
+
+describe('opening a stage or a round of a loop', () => {
+  const at = (id: string, nodeId: string, iteration?: number): Step => ({
+    id,
+    nodeId,
+    ...(iteration !== undefined && { iteration }),
+    provenance: 'live',
+    durationMs: 1000,
+    payload: { kind: 'document', title: id, text: id },
+  })
+  const steps = [at('embed', 'embed'), at('i1-think', 'think', 1), at('i1-judge', 'judge', 1), at('i2-think', 'think', 2), at('i2-judge', 'judge', 2), at('prompt', 'prompt')]
+  const index = (id: string) => steps.findIndex((s) => s.id === id)
+
+  it('opens a loop stage in the round being shown', () => {
+    expect(stepForNode(steps, index('i2-judge'), 'think')?.id).toBe('i2-think')
+    expect(stepForNode(steps, index('i1-think'), 'judge')?.id).toBe('i1-judge')
+  })
+
+  it('from outside the loop, opens the nearest round: the first from before, the last from after', () => {
+    expect(stepForNode(steps, index('embed'), 'judge')?.id).toBe('i1-judge')
+    expect(stepForNode(steps, index('prompt'), 'think')?.id).toBe('i2-think')
+    expect(stepForNode(steps, index('i1-think'), 'prompt')?.id).toBe('prompt')
+  })
+
+  it('opens a round on the stage being shown, or on its first stage from outside the loop', () => {
+    expect(stepForRound(steps, index('i1-judge'), 2)?.id).toBe('i2-judge')
+    expect(stepForRound(steps, index('prompt'), 1)?.id).toBe('i1-think')
+    expect(stepForRound(steps, index('prompt'), 3)).toBeUndefined()
   })
 })

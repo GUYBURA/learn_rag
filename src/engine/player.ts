@@ -89,3 +89,20 @@ export function currentStep(state: PlayerState): Step {
   if (!step) throw new Error(`no step at index ${state.index}`)
   return step
 }
+
+// The step a click on a stage opens. A stage a loop visits once per round opens in the round being shown, or, from
+// outside the loop, in the nearest round: the first from before the loop, the last from after it.
+export function stepForNode(steps: readonly Step[], index: number, nodeId: string): Step | undefined {
+  const here = steps[index]
+  const candidates = steps.map((step, i) => ({ step, i })).filter(({ step }) => step.nodeId === nodeId)
+  const sameRound = here?.iteration !== undefined && candidates.find(({ step }) => step.iteration === here.iteration)
+  if (sameRound) return sameRound.step
+  return candidates.reduce<{ step: Step; i: number } | undefined>((best, c) => (!best || Math.abs(c.i - index) < Math.abs(best.i - index) ? c : best), undefined)?.step
+}
+
+// The step a click on round `round` opens: the stage being shown, in that round, or the round's first stage when the
+// stage being shown is outside the loop.
+export function stepForRound(steps: readonly Step[], index: number, round: number): Step | undefined {
+  const nodeId = steps[index]?.nodeId
+  return steps.find((s) => s.iteration === round && s.nodeId === nodeId) ?? steps.find((s) => s.iteration === round)
+}

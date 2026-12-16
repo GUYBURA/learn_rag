@@ -9,7 +9,8 @@ import { usePlayer } from '../components/usePlayer'
 import type { Explanation } from '../content/th/explain'
 import { QUESTION_LABELS } from '../content/th/questions'
 import { fixtures } from '../data/fixtures'
-import type { FlowGraph, PipelineId, Trace } from '../engine/types'
+import { stepForNode, stepForRound } from '../engine/player'
+import type { FlowGraph, PipelineId, Step, Trace } from '../engine/types'
 import { SceneView } from '../scenes/SceneView'
 
 const QUESTIONS = [...fixtures.questions.values()]
@@ -24,6 +25,7 @@ const PAGES: readonly { id: PipelineId; label: string }[] = [
   { id: 'naive', label: 'Naive' },
   { id: 'hybrid', label: 'Hybrid' },
   { id: 'corrective', label: 'Corrective' },
+  { id: 'agentic', label: 'Agentic' },
 ]
 
 // Wide enough for the diagram to stand beside the scene. Narrower, it lies above the scene as a strip.
@@ -69,29 +71,44 @@ type Props = {
   q: string
   onQuestion: (q: string) => void
   controls: ReactNode
+  rounds?: number // the most rounds a looping pipeline may run (its max iterations)
 }
 
-export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q, onQuestion, controls }: Props) {
+export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q, onQuestion, controls, rounds }: Props) {
   const { state, dispatch, step } = usePlayer(trace.steps)
   const content = byStep[step.id]
   if (!content) throw new Error(`no explanation for step ${step.id}`)
   const question = fixtures.questions.get(q as never)
   const wide = useWide()
   const scene = useRef<HTMLElement>(null)
+  // Bring the scene to the learner when it starts off screen or too low to read.
+  const showScene = () => {
+    const top = scene.current?.getBoundingClientRect().top
+    if (top !== undefined && (top < 0 || top > window.innerHeight * 0.55)) scene.current?.scrollIntoView()
+  }
+  const open = (target: Step | undefined) => {
+    if (!target) return
+    dispatch({ type: 'jump', stepId: target.id })
+    showScene()
+  }
+  const ran = Math.max(0, ...trace.steps.map((s) => s.iteration ?? 0))
   const flowMap = (
     <FlowMap
       flow={flow}
       vertical={wide}
       current={step.nodeId}
       reached={new Set(trace.steps.map((s) => s.nodeId))}
-      onSelect={(nodeId) => {
-        const first = trace.steps.find((s) => s.nodeId === nodeId)
-        if (!first) return
-        dispatch({ type: 'jump', stepId: first.id })
-        // Bring the scene to the learner when it starts off screen or too low to read.
-        const top = scene.current?.getBoundingClientRect().top
-        if (top !== undefined && (top < 0 || top > window.innerHeight * 0.55)) scene.current?.scrollIntoView()
-      }}
+      onSelect={(nodeId) => open(stepForNode(trace.steps, state.index, nodeId))}
+      rounds={
+        rounds === undefined
+          ? undefined
+          : {
+              ran,
+              budget: rounds,
+              current: step.iteration ?? null,
+              onSelect: (n) => open(stepForRound(trace.steps, state.index, n)),
+            }
+      }
     />
   )
 
