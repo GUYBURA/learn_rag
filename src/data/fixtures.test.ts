@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fixturesJson from './generated/fixtures.json'
 import { UnknownQueryError, fixtures, getQuery, getRerankScores, parseFixtures } from './fixtures'
 import { DataError } from './parse'
+import answersJson from './source/answers.json'
 import { corpus, parseCorpus } from './source'
 import { CHUNK_SIZES } from './types'
 
@@ -14,12 +15,46 @@ describe('source boundary', () => {
   it('rejects a span whose offsets no longer match its quote', () => {
     const docs = { documents: [{ id: 'd', title: 't', kind: 'manual', text: 'abcdef' }] }
     const bad = { questions: [{ id: 'q', text: 'x', gold: [{ docId: 'd', start: 0, end: 3, quote: 'abd' }] }] }
-    expect(() => parseCorpus(docs, bad)).toThrow(DataError)
+    expect(() => parseCorpus(docs, bad, { answers: [] })).toThrow(DataError)
   })
 
   it('rejects characters outside the BMP, where JS and Python offsets would disagree', () => {
     const docs = { documents: [{ id: 'd', title: 't', kind: 'manual', text: 'ok \u{1f600}' }] }
-    expect(() => parseCorpus(docs, { questions: [] })).toThrow(DataError)
+    expect(() => parseCorpus(docs, { questions: [] }, { answers: [] })).toThrow(DataError)
+  })
+})
+
+describe('scripted answers boundary', () => {
+  const docs = { documents: [{ id: 'd', title: 't', kind: 'manual', text: 'abcdef' }] }
+  const questions = { questions: [{ id: 'q', text: 'x', gold: [] }] }
+  const span = { docId: 'd', start: 0, end: 3, quote: 'abc' }
+  const answer = (id: string, extra: object) => ({ id, queryId: 'q', verdict: 'correct', text: id, note: '', ...extra })
+
+  it('loads every question with its answers in file order, fallback last', () => {
+    for (const [id, answers] of corpus.answers) {
+      expect(corpus.questions.has(id)).toBe(true)
+      expect(answers.at(-1)?.requiresEvidence).toEqual([])
+      expect(answers.slice(0, -1).every((a) => a.requiresEvidence.length > 0)).toBe(true)
+    }
+    expect([...corpus.answers.keys()]).toEqual([...corpus.questions.keys()])
+    expect(corpus.answers.get('error-code' as never)?.map((a) => a.id)).toEqual(
+      answersJson.answers.filter((a) => a.queryId === 'error-code').map((a) => a.id),
+    )
+  })
+
+  it('rejects a question whose answers do not end in a fallback', () => {
+    const noFallback = { answers: [answer('a', { requiresEvidence: [span] })] }
+    expect(() => parseCorpus(docs, questions, noFallback)).toThrow(DataError)
+  })
+
+  it('rejects evidence on the fallback and a non-fallback without evidence', () => {
+    expect(() => parseCorpus(docs, questions, { answers: [answer('f', { fallback: true, requiresEvidence: [span] })] })).toThrow(DataError)
+    expect(() => parseCorpus(docs, questions, { answers: [answer('a', { requiresEvidence: [] })] })).toThrow(DataError)
+  })
+
+  it('accepts evidence followed by one fallback', () => {
+    const ok = { answers: [answer('a', { requiresEvidence: [span] }), answer('f', { fallback: true, requiresEvidence: [] })] }
+    expect(parseCorpus(docs, questions, ok).answers.get('q' as never)?.map((a) => a.id)).toEqual(['a', 'f'])
   })
 })
 
@@ -40,6 +75,12 @@ describe('fixtures boundary', () => {
     const first = stale.chunks.M[0]
     if (!first) throw new Error('no chunks')
     first.text = `${first.text}x`
+    expect(() => parseFixtures(stale, corpus)).toThrow(/stale/)
+  })
+
+  it('fails loudly when the display tokens of an answer no longer spell its text (stale fixtures)', () => {
+    const stale = structuredClone(fixturesJson) as { answerTokens: Record<string, string[]> }
+    stale.answerTokens['battery-fallback'] = ['x']
     expect(() => parseFixtures(stale, corpus)).toThrow(/stale/)
   })
 

@@ -34,14 +34,20 @@ export function Transport({ state, dispatch, label }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [dispatch])
 
-  const button = 'rounded border border-slate-400 px-3 py-1.5 hover:bg-slate-100 disabled:opacity-40'
+  const round = 'min-h-10 min-w-10 rounded-full border px-3 disabled:cursor-default disabled:opacity-40'
+  const button = `${round} border-[#c3c9d4] bg-white text-ink hover:bg-faint`
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-slate-300 pt-3" role="group" aria-label="ควบคุมการเล่น">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="ควบคุมการเล่น">
       <button type="button" className={button} onClick={() => dispatch({ type: 'prev' })} disabled={state.index === 0} aria-label="ขั้นก่อนหน้า">
         ←
       </button>
-      <button type="button" className={button} onClick={() => dispatch({ type: 'toggle' })} aria-label={playing ? 'หยุดชั่วคราว' : 'เล่น'}>
+      <button
+        type="button"
+        className={`${round} min-w-16 border-accent bg-accent font-semibold text-white hover:bg-[#1c39b0]`}
+        onClick={() => dispatch({ type: 'toggle' })}
+        aria-label={playing ? 'หยุดชั่วคราว' : 'เล่น'}
+      >
         {playing ? 'หยุด' : 'เล่น'}
       </button>
       <button type="button" className={button} onClick={() => dispatch({ type: 'next' })} disabled={state.index === total - 1} aria-label="ขั้นถัดไป">
@@ -49,7 +55,7 @@ export function Transport({ state, dispatch, label }: Props) {
       </button>
       <input
         type="range"
-        className="min-w-32 flex-1"
+        className="min-w-28 flex-1 accent-accent"
         min={0}
         max={total - 1}
         value={state.index}
@@ -57,7 +63,7 @@ export function Transport({ state, dispatch, label }: Props) {
         aria-label="เลื่อนไปยังขั้น"
         aria-valuetext={`${position}: ${label}`}
       />
-      <span className="tabular-nums" aria-hidden="true">
+      <span className="text-[15px] tabular-nums" aria-hidden="true">
         {state.index + 1} / {total}
       </span>
       <div className="flex gap-1" role="group" aria-label="ความเร็ว">
@@ -65,7 +71,7 @@ export function Transport({ state, dispatch, label }: Props) {
           <button
             key={speed}
             type="button"
-            className={`${button} ${state.speed === speed ? 'bg-slate-800 text-white hover:bg-slate-700' : ''}`}
+            className={`${state.speed === speed ? `${round} border-ink bg-ink text-white` : button} text-[14px]`}
             aria-pressed={state.speed === speed}
             onClick={() => dispatch({ type: 'speed', speed })}
           >

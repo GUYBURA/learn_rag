@@ -1,4 +1,4 @@
-from rag_tools.thai_tokens import tokenize
+from rag_tools.thai_tokens import display_tokens, tokenize
 
 
 def test_codes_stay_single_tokens() -> None:
@@ -41,3 +41,19 @@ def test_corpus_names_and_loanwords_stay_whole() -> None:
 
 def test_latin_words_are_lowercased() -> None:
     assert "lidar" in tokenize("เลเซอร์ LiDAR")
+
+
+def test_display_tokens_keep_every_character() -> None:
+    text = "ถ้ายังขึ้น E-42 ซ้ำ ให้กดฝาครอบเบา ๆ (ประมาณ 70 นาที) ข้อมูลไม่ได้บอกว่าอะไร"
+    tokens = display_tokens(text)
+    assert "".join(tokens) == text
+    assert "E-42 " in tokens  # a code is one piece, with the space after it
+    assert not any(t.isspace() for t in tokens)  # spaces ride on the word before them
+    assert "บอกว่า" in tokens
+
+
+def test_display_tokens_never_start_with_a_combining_mark() -> None:
+    import unicodedata
+
+    for token in display_tokens("แบตเตอรี่ใช้งานได้สั้นลง ผมยาวพันแปรงหลักเกือบทุกวัน เครื่องหลุดจาก Wi-Fi"):
+        assert unicodedata.category(token[0]) != "Mn", token

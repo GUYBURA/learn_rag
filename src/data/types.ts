@@ -36,9 +36,25 @@ export type Question = {
   decoy: readonly Span[]
 }
 
+// How a scripted answer measures up against the question's gold evidence, written by hand with the answer.
+export type Verdict = 'correct' | 'partial' | 'wrong' | 'none'
+export const VERDICTS: readonly Verdict[] = ['correct', 'partial', 'wrong', 'none']
+
+// Scripted LLM output. Among a question's answers, in order, the first whose evidence is all in the context wins;
+// the last one is the fallback and needs no evidence.
+export type ScriptedAnswer = {
+  id: string
+  queryId: QueryId
+  verdict: Verdict
+  text: string
+  note: string // why this answer is right or wrong, shown to the learner
+  requiresEvidence: readonly Span[]
+}
+
 export type Corpus = {
   documents: ReadonlyMap<DocId, Document>
   questions: ReadonlyMap<QueryId, Question>
+  answers: ReadonlyMap<QueryId, readonly ScriptedAnswer[]> // in priority order, fallback last
 }
 
 export type Point2d = readonly [number, number]
@@ -64,11 +80,16 @@ export type QueryFixture = {
   xy: Readonly<Record<ChunkSize, Point2d>>
 }
 
+export type ChunkParams = { size: number; overlap: number } // target characters per chunk, shared with the previous one
+
 export type Fixtures = Corpus & {
   embeddingModel: string
   rerankerModel: string
+  chunkParams: Readonly<Record<ChunkSize, ChunkParams>>
   chunks: Readonly<Record<ChunkSize, readonly Chunk[]>>
   queries: ReadonlyMap<QueryId, QueryFixture>
   // bge-reranker-v2-m3 relevance in [0, 1] for every (query, M chunk) pair
   rerank: ReadonlyMap<QueryId, ReadonlyMap<ChunkId, number>>
+  // newmm word pieces of each scripted answer, for the typing reveal; joined they equal the answer text
+  answerTokens: ReadonlyMap<string, readonly string[]>
 }

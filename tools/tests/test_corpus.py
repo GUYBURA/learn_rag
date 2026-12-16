@@ -1,6 +1,6 @@
 import pytest
 
-from rag_tools.corpus import assert_bmp, load_documents, load_questions
+from rag_tools.corpus import assert_bmp, load_answers, load_documents, load_questions
 from rag_tools.evidence import locate
 
 QUESTION_IDS = ["battery", "error-code", "not-in-corpus", "multi-hop", "themes"]
@@ -43,3 +43,14 @@ def test_locate_requires_a_unique_quote() -> None:
         locate("ab ab", "ab")
     with pytest.raises(ValueError):
         locate("abc", "zzz")
+
+
+def test_answers_end_in_one_fallback_and_cite_real_spans() -> None:
+    docs = load_documents()
+    questions = load_questions(docs)
+    answers = load_answers(docs, questions)  # raises if a span disagrees with its quote
+    for q in questions:
+        mine = [a for a in answers if a.query_id == q.id]
+        assert len(mine) >= 2
+        assert mine[-1].fallback and not mine[-1].requires_evidence
+        assert all(a.requires_evidence for a in mine[:-1])

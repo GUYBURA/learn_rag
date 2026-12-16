@@ -1,7 +1,8 @@
 """build-fixtures: regenerate src/data/generated/fixtures.json from src/data/source/.
 
 Everything on screen marked `precomputed` comes from here: chunk spans, BM25 tokens, embeddings, PCA positions
-and reranker scores. The output is deterministic, so a rebuild without source changes yields identical bytes.
+and reranker scores. It also segments the scripted answers into words for the typing reveal, because the browser
+never segments Thai. The output is deterministic, so a rebuild without source changes yields identical bytes.
 """
 
 import json
@@ -12,10 +13,10 @@ from pathlib import Path
 import numpy as np
 
 from rag_tools.chunking import CHUNK_PARAMS, chunk_spans
-from rag_tools.corpus import GENERATED_DIR, Document, Question, load_documents, load_questions
+from rag_tools.corpus import GENERATED_DIR, Answer, Document, Question, load_answers, load_documents, load_questions
 from rag_tools.models import EMBEDDING_MODEL, EMBEDDING_REVISION, RERANKER_MODEL, RERANKER_REVISION, Embedder, Reranker
 from rag_tools.projection import Pca2d, fit_pca_2d
-from rag_tools.thai_tokens import tokenize
+from rag_tools.thai_tokens import display_tokens, tokenize
 
 OUTPUT = GENERATED_DIR / "fixtures.json"
 VECTOR_DECIMALS = 6
@@ -68,9 +69,14 @@ def build_rerank(questions: list[Question], chunks: list[dict], reranker: Rerank
     }
 
 
+def build_answer_tokens(answers: list[Answer]) -> dict[str, list[str]]:
+    return {a.id: display_tokens(a.text) for a in answers}
+
+
 def build() -> dict:
     docs = load_documents()
     questions = load_questions(docs)
+    answers = load_answers(docs, questions)
     embedder = Embedder()
     chunks, projections = build_chunks(docs, embedder)
     queries = build_queries(questions, embedder, projections)
@@ -81,15 +87,18 @@ def build() -> dict:
         "revisions": {EMBEDDING_MODEL: EMBEDDING_REVISION, RERANKER_MODEL: RERANKER_REVISION},
         "rerankScore": "sigmoid of cross-encoder logit, M chunks only",
         "tokenizer": "pythainlp newmm, codes kept whole, thai_stopwords removed",
+        "answerTokens": "pythainlp newmm with whitespace kept, joined back they equal the answer text",
         "chunkParams": {size: {"size": p.size, "overlap": p.overlap} for size, p in CHUNK_PARAMS.items()},
         "versions": {pkg: version(pkg) for pkg in ("sentence-transformers", "transformers", "torch", "pythainlp")},
     }
-    return {"manifest": manifest, "chunks": chunks, "queries": queries, "rerank": rerank}
+    answer_tokens = build_answer_tokens(answers)
+    return {"manifest": manifest, "chunks": chunks, "queries": queries, "rerank": rerank, "answerTokens": answer_tokens}
 
 
 def to_json(obj: object, depth: int = 0) -> str:
-    """Readable diffs: structure is indented, each record (chunk, query, score table) sits on one line."""
-    compact = depth >= 3 or (depth == 2 and isinstance(obj, dict))
+    """Readable diffs: structure is indented, each record (chunk, query, score table, token list) sits on one line."""
+    tokens = isinstance(obj, list) and all(isinstance(x, str) for x in obj)
+    compact = depth >= 3 or (depth == 2 and (isinstance(obj, dict) or tokens))
     if compact or not isinstance(obj, (dict, list)):
         return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
     pad, inner = "  " * depth, "  " * (depth + 1)
@@ -110,4 +119,4 @@ def main() -> None:
     data = build()
     write(OUTPUT, data)
     counts = ", ".join(f"{size}={len(rows)}" for size, rows in data["chunks"].items())
-    print(f"wrote {OUTPUT} (chunks {counts}; queries {len(data['queries'])})")
+    print(f"wrote {OUTPUT} (chunks {counts}; queries {len(data['queries'])}; answers {len(data['answerTokens'])})")

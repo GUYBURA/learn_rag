@@ -1,4 +1,4 @@
-"""locate-evidence: fill start/end of every span in questions.json from its quote.
+"""locate-evidence: fill start/end of every span in questions.json and answers.json from its quote.
 
 Authors write the quote; this tool computes the offsets. A quote must occur exactly once in its document.
 """
@@ -18,15 +18,20 @@ def locate(text: str, quote: str) -> int:
     return first
 
 
+# file name -> (list key, span keys inside each item)
+SPAN_FILES = {"questions.json": ("questions", ("gold", "decoy")), "answers.json": ("answers", ("requiresEvidence",))}
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     docs = {d.id: d for d in load_documents()}
-    path = SOURCE_DIR / "questions.json"
-    raw = json.loads(path.read_text(encoding="utf-8"))
-    for q in raw["questions"]:
-        for span in (*q["gold"], *q.get("decoy", [])):
-            start = locate(docs[span["docId"]].text, span["quote"])
-            span["start"] = start
-            span["end"] = start + len(span["quote"])
-    path.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"updated offsets in {path}")
+    for name, (list_key, span_keys) in SPAN_FILES.items():
+        path = SOURCE_DIR / name
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        for item in raw[list_key]:
+            for span in (s for key in span_keys for s in item.get(key, [])):
+                start = locate(docs[span["docId"]].text, span["quote"])
+                span["start"] = start
+                span["end"] = start + len(span["quote"])
+        path.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+        print(f"updated offsets in {path}")

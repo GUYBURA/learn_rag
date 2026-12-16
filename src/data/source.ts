@@ -1,7 +1,8 @@
 import { fail, int, list, oneOf, record, str } from './parse'
+import answersJson from './source/answers.json'
 import corpusJson from './source/corpus.json'
 import questionsJson from './source/questions.json'
-import type { Corpus, DocId, DocKind, Document, QueryId, Question, Span } from './types'
+import { VERDICTS, type Corpus, type DocId, type DocKind, type Document, type QueryId, type Question, type ScriptedAnswer, type Span } from './types'
 
 const DOC_KINDS: readonly DocKind[] = ['manual', 'error-codes', 'warranty', 'products', 'suppliers', 'service', 'app', 'faq', 'ticket']
 
@@ -42,6 +43,45 @@ function parseQuestion(raw: unknown, path: string, documents: ReadonlyMap<DocId,
   return { id: str(r.id, `${path}.id`) as QueryId, text: str(r.text, `${path}.text`), gold: spans('gold'), decoy: spans('decoy') }
 }
 
+function parseAnswer(raw: unknown, path: string, documents: ReadonlyMap<DocId, Document>): ScriptedAnswer & { fallback: boolean } {
+  const r = record(raw, path)
+  const fallback = r.fallback === undefined ? false : r.fallback === true || fail(`${path}.fallback`, 'expected true')
+  const requiresEvidence = list(r.requiresEvidence, `${path}.requiresEvidence`).map((s, i) =>
+    parseSpan(s, `${path}.requiresEvidence[${i}]`, documents),
+  )
+  if (fallback !== (requiresEvidence.length === 0)) fail(path, 'the fallback, and only the fallback, has no evidence')
+  return {
+    id: str(r.id, `${path}.id`),
+    queryId: str(r.queryId, `${path}.queryId`) as QueryId,
+    verdict: oneOf(r.verdict, VERDICTS, `${path}.verdict`),
+    text: str(r.text, `${path}.text`),
+    note: str(r.note, `${path}.note`),
+    requiresEvidence,
+    fallback,
+  }
+}
+
+function groupAnswers(
+  raw: unknown,
+  questions: ReadonlyMap<QueryId, Question>,
+  documents: ReadonlyMap<DocId, Document>,
+): ReadonlyMap<QueryId, readonly ScriptedAnswer[]> {
+  const all = list(record(raw, 'answers').answers, 'answers.answers').map((a, i) => parseAnswer(a, `answers.answers[${i}]`, documents))
+  byId(all, 'answers.answers')
+  const grouped = new Map<QueryId, ScriptedAnswer[]>()
+  for (const { fallback: _, ...answer } of all) {
+    if (!questions.has(answer.queryId)) fail(`answers.${answer.id}`, `unknown queryId ${answer.queryId}`)
+    grouped.set(answer.queryId, [...(grouped.get(answer.queryId) ?? []), answer])
+  }
+  for (const id of questions.keys()) {
+    const mine = all.filter((a) => a.queryId === id)
+    if (mine.length === 0 || !mine.at(-1)?.fallback || mine.slice(0, -1).some((a) => a.fallback)) {
+      fail(`answers.${id}`, 'each question needs its answers to end in exactly one fallback')
+    }
+  }
+  return grouped
+}
+
 function byId<V extends { id: string }>(items: V[], path: string): ReadonlyMap<V['id'], V> {
   const map = new Map<V['id'], V>()
   for (const item of items) {
@@ -51,7 +91,7 @@ function byId<V extends { id: string }>(items: V[], path: string): ReadonlyMap<V
   return map
 }
 
-export function parseCorpus(corpusRaw: unknown, questionsRaw: unknown): Corpus {
+export function parseCorpus(corpusRaw: unknown, questionsRaw: unknown, answersRaw: unknown): Corpus {
   const docs = list(record(corpusRaw, 'corpus').documents, 'corpus.documents')
   const documents = byId(
     docs.map((d, i) => parseDocument(d, `corpus.documents[${i}]`)),
@@ -62,7 +102,7 @@ export function parseCorpus(corpusRaw: unknown, questionsRaw: unknown): Corpus {
     qs.map((q, i) => parseQuestion(q, `questions.questions[${i}]`, documents)),
     'questions.questions',
   )
-  return { documents, questions }
+  return { documents, questions, answers: groupAnswers(answersRaw, questions, documents) }
 }
 
-export const corpus: Corpus = parseCorpus(corpusJson, questionsJson)
+export const corpus: Corpus = parseCorpus(corpusJson, questionsJson, answersJson)

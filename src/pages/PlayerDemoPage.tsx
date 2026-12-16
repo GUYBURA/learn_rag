@@ -16,7 +16,7 @@ const steps: readonly Step[] = [...corpus.documents.values()].map((doc) => ({
 
 export function PlayerDemoPage() {
   const { state, dispatch, step } = usePlayer(steps)
-  const label = step.payload.title
+  const label = step.payload.kind === 'document' ? step.payload.title : step.id
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 p-4">

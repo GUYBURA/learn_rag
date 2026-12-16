@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigationType, useSearchParams } from 'react-router'
 import { currentStep, initPlayer, playerReducer } from '../engine/player'
 import type { Step } from '../engine/types'
 
@@ -8,6 +8,7 @@ import type { Step } from '../engine/types'
 export function usePlayer(steps: readonly Step[]) {
   const [params, setParams] = useSearchParams()
   const urlStep = params.get('step')
+  const navigation = useNavigationType()
   const [state, dispatch] = useReducer(playerReducer, urlStep, (id) => initPlayer(steps, id))
   const step = currentStep(state)
 
@@ -34,10 +35,12 @@ export function usePlayer(steps: readonly Step[]) {
     )
   }, [step.id, setParams])
 
-  // URL -> state, for an edited URL or back/forward.
+  // URL -> state, for an edited URL or back/forward (a POP). Our own writes are REPLACEs and are skipped: the router
+  // applies them in a transition, so after fast key presses a write can land after the player has moved on, and
+  // following it would jump the player back.
   useEffect(() => {
-    if (urlStep !== null) dispatch({ type: 'jump', stepId: urlStep })
-  }, [urlStep])
+    if (navigation === 'POP' && urlStep !== null) dispatch({ type: 'jump', stepId: urlStep })
+  }, [urlStep, navigation])
 
   return { state, dispatch, step }
 }

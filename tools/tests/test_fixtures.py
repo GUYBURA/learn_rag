@@ -7,9 +7,9 @@ import pytest
 
 from rag_tools.build import OUTPUT
 from rag_tools.chunking import CHUNK_PARAMS, chunk_spans
-from rag_tools.corpus import load_documents, load_questions
+from rag_tools.corpus import load_answers, load_documents, load_questions
 from rag_tools.models import EMBEDDING_MODEL, RERANKER_MODEL
-from rag_tools.thai_tokens import tokenize
+from rag_tools.thai_tokens import display_tokens, tokenize
 
 
 @pytest.fixture(scope="module")
@@ -46,3 +46,11 @@ def test_every_question_has_a_query_fixture_and_rerank_row(data: dict) -> None:
         assert data["queries"][q.id]["text"] == q.text
         assert set(data["rerank"][q.id]) == m_ids
         assert all(0.0 <= s <= 1.0 for s in data["rerank"][q.id].values())
+
+
+def test_every_scripted_answer_has_up_to_date_display_tokens(data: dict) -> None:
+    docs = load_documents()
+    answers = load_answers(docs, load_questions(docs))
+    assert set(data["answerTokens"]) == {a.id for a in answers}
+    for a in answers:
+        assert data["answerTokens"][a.id] == display_tokens(a.text)

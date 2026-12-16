@@ -1,4 +1,8 @@
-"""BM25 tokens. Thai is segmented with PyThaiNLP newmm; codes such as E-42 or FJ-500 stay single tokens."""
+"""Thai word segmentation with PyThaiNLP newmm; codes such as E-42 or FJ-500 stay single tokens.
+
+`tokenize` gives BM25 terms. `display_tokens` gives the word pieces the browser reveals one at a time when it
+animates scripted LLM text: they keep every character, so joining them gives back the text exactly.
+"""
 
 import re
 import unicodedata
@@ -22,6 +26,8 @@ CORPUS_WORDS = frozenset(
 # Rare dictionary words that win newmm's tie-break wrongly here: ทุกรุ่น would become ทุ + กรุ่น.
 NOT_WORDS = frozenset({"กรุ่น"})
 _DICTIONARY = dict_trie((set(thai_words()) | CORPUS_WORDS) - NOT_WORDS)
+# Only for the typing reveal of scripted answers, so BM25 terms stay as they are: บอกว่า would become บอ + กว่า.
+_DISPLAY_DICTIONARY = dict_trie((set(thai_words()) | CORPUS_WORDS | {"บอกว่า"}) - NOT_WORDS)
 
 
 def _is_word(token: str) -> bool:
@@ -41,4 +47,28 @@ def tokenize(text: str) -> list[str]:
         tokens.append(match.group().upper())
         pos = match.end()
     tokens += _segment(text[pos:])
+    return tokens
+
+
+def display_tokens(text: str) -> list[str]:
+    pieces: list[str] = []
+
+    def segment(part: str) -> None:
+        pieces.extend(word_tokenize(part, custom_dict=_DISPLAY_DICTIONARY, engine="newmm", keep_whitespace=True))
+
+    pos = 0
+    for match in CODE_PATTERN.finditer(text):
+        segment(text[pos : match.start()])
+        pieces.append(match.group())
+        pos = match.end()
+    segment(text[pos:])
+    # Whitespace rides on the word before it, so a reveal never shows a lone space as a step.
+    tokens: list[str] = []
+    for piece in (p for p in pieces if p):
+        if tokens and piece.isspace():
+            tokens[-1] += piece
+        else:
+            tokens.append(piece)
+    if "".join(tokens) != text:
+        raise ValueError(f"display tokens lost characters: {text!r}")
     return tokens

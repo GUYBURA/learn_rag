@@ -3,6 +3,7 @@
 // Set LESSON_REPORT=1 to print the measured ranks and scores.
 
 import { describe, expect, it } from 'vitest'
+import { naive } from '../pipelines/naive'
 import { bm25Scores, buildBm25Index } from '../retrieval/bm25'
 import { cosine } from '../retrieval/cosine'
 import { rankByScore, type Ranked } from '../retrieval/rank'
@@ -10,7 +11,8 @@ import { rrf } from '../retrieval/rrf'
 import { fixtures, getQuery, getRerankScores } from './fixtures'
 import type { Chunk, ChunkId, Question, Span } from './types'
 
-const NAIVE_TOP_K = 3 // Phase 1 must use this as Naive's default top-k, or update the lessons
+// Naive's default top-k is the value the lessons below must hold for.
+const NAIVE_TOP_K = naive.defaultParams.topK
 const RRF_K = 60
 const PER_RETRIEVER = [5, 10] // Hybrid "results per retriever" values the lesson must hold for
 const LOW_RERANK = 0.15 // below this the reranker calls a chunk irrelevant; CRAG thresholds come in Phase 3
