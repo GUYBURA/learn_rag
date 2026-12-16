@@ -158,6 +158,7 @@ Every question can be opened in every pipeline, including the pairs that answer 
 - **Controls:** maximum iterations 1–4. If the budget runs out, answer with what is available and say it is incomplete.
 - **Must show:** iteration counter, context accumulating, number of LLM calls compared with Naive
 - **Watch out:** the difference from Corrective is that the agent chooses its own next step, while Corrective follows predefined branches.
+- **As built:** plans are in `data/source/agent.json`; only the last round of a plan may be judged enough, and a plan never judged enough plays all 4 rounds. When the budget runs out, the answer is a `budgetSpent: true` scripted answer chosen by evidence, and it says "ค้นครบจำนวนรอบที่ตั้งไว้แล้ว".
 
 ### 5. Graph
 - **Indexing:** chunk → extract entities and relations → merge into a graph → community detection (Leiden) → summarize each community into a report
@@ -173,7 +174,7 @@ Every question can be opened in every pipeline, including the pairs that answer 
 - **Thai line breaking:** Chrome splits some Thai words across lines. Word boundaries come from `data/generated/thai-words.json` and are applied by the JSX runtime in `src/thai/`. Chrome honours the inserted `<wbr>` even under `white-space: nowrap`, so check truncated one-line text when touching this.
 - **Embeddings:** use `intfloat/multilingual-e5-small` with the `query: ` and `passage: ` prefixes, then normalize. Scores from this model family cluster in a high range, so emphasize rank, and state it on the chart whenever an axis does not start at 0.
 - **Reranker and CRAG evaluator:** use `BAAI/bge-reranker-v2-m3`, precomputed for every query–chunk pair.
-- **Generated queries:** agent sub-queries and rewritten queries must be registered in `data/source/` so they get embeddings. A query without a fixture must throw, never fail silently.
+- **Generated queries:** agent sub-queries and rewritten queries must be registered in `data/source/` so they get embeddings. A query without a fixture must throw, never fail silently. They are embedded in one batch per `kind`: mixing kinds in a batch shifts vectors through padding and changes existing fixtures.
 - **Chunk size:** adjustable in Naive only; every other pipeline is locked to M. Otherwise the number of fixtures explodes.
 - **2D vector map:** it is only a PCA projection, so on-screen distance is not the real similarity. Say so on the chart, and always rank using the full vectors.
 - **Graph node positions:** computed in `tools/` with a fixed seed. No force layout in the browser.
