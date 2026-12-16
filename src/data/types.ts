@@ -1,0 +1,74 @@
+// One contract for hand-written source data (data/source/) and the output of tools/ (data/generated/).
+// Raw JSON becomes these types only through parse functions in ./source.ts and ./fixtures.ts.
+
+declare const brand: unique symbol
+type Brand<T, B extends string> = T & { readonly [brand]: B }
+
+export type DocId = Brand<string, 'DocId'>
+export type ChunkId = Brand<string, 'ChunkId'>
+export type QueryId = Brand<string, 'QueryId'>
+
+export type ChunkSize = 'S' | 'M' | 'L'
+export const CHUNK_SIZES: readonly ChunkSize[] = ['S', 'M', 'L']
+
+export type DocKind = 'manual' | 'error-codes' | 'warranty' | 'products' | 'suppliers' | 'service' | 'app' | 'faq' | 'ticket'
+
+export type Document = {
+  id: DocId
+  title: string
+  kind: DocKind
+  text: string
+}
+
+// A character range of a document. Offsets are UTF-16 code units; the corpus is BMP-only, so they equal the
+// code point offsets that tools/ computes in Python.
+export type Span = {
+  docId: DocId
+  start: number
+  end: number
+  quote: string
+}
+
+export type Question = {
+  id: QueryId
+  text: string
+  gold: readonly Span[]
+  decoy: readonly Span[]
+}
+
+export type Corpus = {
+  documents: ReadonlyMap<DocId, Document>
+  questions: ReadonlyMap<QueryId, Question>
+}
+
+export type Point2d = readonly [number, number]
+
+export type Chunk = {
+  id: ChunkId
+  docId: DocId
+  size: ChunkSize
+  index: number
+  start: number
+  end: number
+  text: string
+  tokens: readonly string[] // BM25 terms from PyThaiNLP newmm; never segmented in the browser
+  vector: readonly number[] // multilingual-e5-small, normalized
+  xy: Point2d // PCA projection for display only
+}
+
+export type QueryFixture = {
+  id: QueryId
+  text: string
+  tokens: readonly string[]
+  vector: readonly number[]
+  xy: Readonly<Record<ChunkSize, Point2d>>
+}
+
+export type Fixtures = Corpus & {
+  embeddingModel: string
+  rerankerModel: string
+  chunks: Readonly<Record<ChunkSize, readonly Chunk[]>>
+  queries: ReadonlyMap<QueryId, QueryFixture>
+  // bge-reranker-v2-m3 relevance in [0, 1] for every (query, M chunk) pair
+  rerank: ReadonlyMap<QueryId, ReadonlyMap<ChunkId, number>>
+}

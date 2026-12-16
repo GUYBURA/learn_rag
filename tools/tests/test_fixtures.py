@@ -1,0 +1,48 @@
+"""Checks the committed src/data/generated/fixtures.json against the source and the tools, without loading models."""
+
+import json
+import math
+
+import pytest
+
+from rag_tools.build import OUTPUT
+from rag_tools.chunking import CHUNK_PARAMS, chunk_spans
+from rag_tools.corpus import load_documents, load_questions
+from rag_tools.models import EMBEDDING_MODEL, RERANKER_MODEL
+from rag_tools.thai_tokens import tokenize
+
+
+@pytest.fixture(scope="module")
+def data() -> dict:
+    return json.loads(OUTPUT.read_text(encoding="utf-8"))
+
+
+def test_manifest_names_the_models(data: dict) -> None:
+    assert data["manifest"]["embeddingModel"] == EMBEDDING_MODEL
+    assert data["manifest"]["rerankerModel"] == RERANKER_MODEL
+
+
+def test_chunks_are_up_to_date_with_the_source(data: dict) -> None:
+    docs = load_documents()
+    for size, params in CHUNK_PARAMS.items():
+        expected = [(d.id, s, e) for d in docs for s, e in chunk_spans(d.text, params)]
+        assert [(c["docId"], c["start"], c["end"]) for c in data["chunks"][size]] == expected
+        for c in data["chunks"][size]:
+            assert c["tokens"] == tokenize(c["text"])
+
+
+def test_vectors_are_normalized(data: dict) -> None:
+    vectors = [c["vector"] for rows in data["chunks"].values() for c in rows]
+    vectors += [q["vector"] for q in data["queries"].values()]
+    for v in vectors:
+        assert len(v) == 384
+        assert math.isclose(math.sqrt(sum(x * x for x in v)), 1.0, abs_tol=1e-4)
+
+
+def test_every_question_has_a_query_fixture_and_rerank_row(data: dict) -> None:
+    questions = load_questions(load_documents())
+    m_ids = {c["id"] for c in data["chunks"]["M"]}
+    for q in questions:
+        assert data["queries"][q.id]["text"] == q.text
+        assert set(data["rerank"][q.id]) == m_ids
+        assert all(0.0 <= s <= 1.0 for s in data["rerank"][q.id].values())

@@ -1,0 +1,5 @@
+@import 'tailwindcss' source('.');
+
+body {
+  line-height: 1.7;
+}
