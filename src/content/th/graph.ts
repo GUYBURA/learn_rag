@@ -7,6 +7,8 @@ import { explanation, int, kind, type Explanation } from './explain'
 import { naiveContent } from './naive'
 
 export const LEVEL_NAMES = ['หยาบ', 'ละเอียด'] as const
+// Written out whole, so thai-words.json has their words: a Thai run joined at runtime has none.
+const AT_LEVEL = ['ระดับหยาบ', 'ระดับละเอียด'] as const
 
 const share = (part: keyof typeof CONTEXT_SHARES) => int(CONTEXT_CHARS * CONTEXT_SHARES[part])
 const score = (n: number) => n.toPrecision(2)
@@ -54,7 +56,7 @@ export const graphContent: Record<GraphStepId, Explanation> = {
       const c = kind(p, 'graph-communities')
       return {
         input: `${c.nodes.length} entities · ${c.edges.length} เส้น`,
-        output: `${c.communities.length} communities (ระดับ${LEVEL_NAMES[c.level] ?? c.level} resolution ${c.resolution})`,
+        output: `${c.communities.length} communities (${AT_LEVEL[c.level] ?? c.level} resolution ${c.resolution})`,
       }
     },
   }),
@@ -132,7 +134,7 @@ export const graphContent: Record<GraphStepId, Explanation> = {
       const m = kind(p, 'report-map')
       const answered = m.rows.filter((r) => r.partial !== NO_PARTIAL).length
       return {
-        input: `คำถาม และ ${m.rows.length} reports (ระดับ${LEVEL_NAMES[m.level] ?? m.level})`,
+        input: `คำถาม และ ${m.rows.length} reports (${AT_LEVEL[m.level] ?? m.level})`,
         output: `คำตอบย่อย ${answered} ฉบับ ไม่มีข้อมูล ${m.rows.length - answered} ฉบับ · เรียก LLM ${m.llmCalls} ครั้ง`,
       }
     },
