@@ -1,0 +1,64 @@
+{
+  "queries": [
+    {
+      "id": "battery/rewrite",
+      "from": "battery",
+      "kind": "rewrite",
+      "text": "ฝุ่นจาง FJ-500, แบตเตอรี่, ระยะเวลาใช้งาน"
+    },
+    {
+      "id": "error-code/rewrite",
+      "from": "error-code",
+      "kind": "rewrite",
+      "text": "ฝุ่นจาง, รหัส E-42, ความหมาย"
+    },
+    {
+      "id": "not-in-corpus/rewrite",
+      "from": "not-in-corpus",
+      "kind": "rewrite",
+      "text": "หุ่นยนต์ทำความสะอาด, แผงโซลาร์เซลล์, หลังคา"
+    },
+    {
+      "id": "multi-hop/rewrite",
+      "from": "multi-hop",
+      "kind": "rewrite",
+      "text": "FJ-700, แบตเตอรี่, แหล่งผลิต"
+    },
+    {
+      "id": "themes/rewrite",
+      "from": "themes",
+      "kind": "rewrite",
+      "text": "หุ่นยนต์ดูดฝุ่น, ปัญหาที่พบบ่อย, ลูกค้า"
+    },
+    {
+      "id": "error-code/agent-2",
+      "from": "error-code",
+      "kind": "agent",
+      "text": "ความหมายของรหัส E-42 และวิธีแก้"
+    },
+    {
+      "id": "multi-hop/agent-2",
+      "from": "multi-hop",
+      "kind": "agent",
+      "text": "วารีเซลล์ผลิตแบตเตอรี่ที่จังหวัดอะไร"
+    },
+    {
+      "id": "themes/agent-2",
+      "from": "themes",
+      "kind": "agent",
+      "text": "ลูกค้าแจ้งปัญหาแปรงหลักถูกผมพัน"
+    },
+    {
+      "id": "themes/agent-3",
+      "from": "themes",
+      "kind": "agent",
+      "text": "ลูกค้าแจ้งปัญหาแอปเชื่อมต่อ Wi-Fi ไม่ได้"
+    },
+    {
+      "id": "themes/agent-4",
+      "from": "themes",
+      "kind": "agent",
+      "text": "ลูกค้าแจ้งว่าแบตเตอรี่ FJ-300 ใช้งานได้สั้นลง"
+    }
+  ]
+}

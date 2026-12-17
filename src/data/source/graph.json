@@ -1,0 +1,1886 @@
+{
+  "entities": [
+    {
+      "id": "fj-500",
+      "name": "FJ-500",
+      "type": "product",
+      "aliases": []
+    },
+    {
+      "id": "dock",
+      "name": "แท่นชาร์จ",
+      "type": "part",
+      "aliases": [
+        "แท่น"
+      ]
+    },
+    {
+      "id": "battery-500",
+      "name": "แบตเตอรี่ 5,200 mAh",
+      "type": "part",
+      "aliases": [
+        "แบตเตอรี่ลิเธียมไอออนขนาด 5,200 mAh"
+      ]
+    },
+    {
+      "id": "main-brush",
+      "name": "แปรงหลัก",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "cutter",
+      "name": "มีดตัด",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "dustbin",
+      "name": "ถังเก็บฝุ่น",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "hepa",
+      "name": "ไส้กรอง HEPA",
+      "type": "part",
+      "aliases": [
+        "ไส้กรอง"
+      ]
+    },
+    {
+      "id": "e-13",
+      "name": "E-13",
+      "type": "error-code",
+      "aliases": []
+    },
+    {
+      "id": "bumper",
+      "name": "กันชนหน้า",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "e-21",
+      "name": "E-21",
+      "type": "error-code",
+      "aliases": []
+    },
+    {
+      "id": "side-brush",
+      "name": "แปรงข้าง",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "e-24",
+      "name": "E-24",
+      "type": "error-code",
+      "aliases": []
+    },
+    {
+      "id": "e-31",
+      "name": "E-31",
+      "type": "error-code",
+      "aliases": []
+    },
+    {
+      "id": "e-42",
+      "name": "E-42",
+      "type": "error-code",
+      "aliases": []
+    },
+    {
+      "id": "lidar",
+      "name": "โมดูลเลเซอร์ LiDAR",
+      "type": "part",
+      "aliases": [
+        "เลเซอร์ LiDAR",
+        "เลเซอร์นำทาง"
+      ]
+    },
+    {
+      "id": "ladprao",
+      "name": "ศูนย์ลาดพร้าว",
+      "type": "service-center",
+      "aliases": []
+    },
+    {
+      "id": "e-45",
+      "name": "E-45",
+      "type": "error-code",
+      "aliases": []
+    },
+    {
+      "id": "cliff-sensor",
+      "name": "เซนเซอร์หน้าผา",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "e-53",
+      "name": "E-53",
+      "type": "error-code",
+      "aliases": []
+    },
+    {
+      "id": "warranty",
+      "name": "การรับประกัน",
+      "type": "concept",
+      "aliases": [
+        "ประกัน"
+      ]
+    },
+    {
+      "id": "app",
+      "name": "แอปฝุ่นจาง Home",
+      "type": "product",
+      "aliases": [
+        "แอป"
+      ]
+    },
+    {
+      "id": "battery-degradation",
+      "name": "แบตเตอรี่เสื่อม",
+      "type": "concept",
+      "aliases": []
+    },
+    {
+      "id": "fj-300",
+      "name": "FJ-300",
+      "type": "product",
+      "aliases": []
+    },
+    {
+      "id": "battery-300",
+      "name": "แบตเตอรี่ 2,600 mAh",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "fj-700",
+      "name": "FJ-700",
+      "type": "product",
+      "aliases": []
+    },
+    {
+      "id": "auto-empty",
+      "name": "แท่นเทฝุ่นอัตโนมัติ",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "sri-energy",
+      "name": "ศรีพลังงาน",
+      "type": "company",
+      "aliases": [
+        "บริษัท ศรีพลังงาน จำกัด"
+      ]
+    },
+    {
+      "id": "battery-700",
+      "name": "ชุดแบตเตอรี่ 6,400 mAh",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "warycell",
+      "name": "วารีเซลล์",
+      "type": "company",
+      "aliases": [
+        "บริษัท วารีเซลล์ จำกัด"
+      ]
+    },
+    {
+      "id": "suction-motor",
+      "name": "มอเตอร์ดูด",
+      "type": "part",
+      "aliases": []
+    },
+    {
+      "id": "thong-motor",
+      "name": "ทองมอเตอร์ อินดัสทรี",
+      "type": "company",
+      "aliases": [
+        "บริษัท ทองมอเตอร์ อินดัสทรี จำกัด"
+      ]
+    },
+    {
+      "id": "line-optic",
+      "name": "ไลน์ออปติก",
+      "type": "company",
+      "aliases": [
+        "บริษัท ไลน์ออปติก จำกัด"
+      ]
+    },
+    {
+      "id": "nakhon-ratchasima",
+      "name": "จังหวัดนครราชสีมา",
+      "type": "place",
+      "aliases": []
+    },
+    {
+      "id": "rayong",
+      "name": "จังหวัดระยอง",
+      "type": "place",
+      "aliases": []
+    },
+    {
+      "id": "chonburi",
+      "name": "จังหวัดชลบุรี",
+      "type": "place",
+      "aliases": []
+    },
+    {
+      "id": "plastic",
+      "name": "พลาสติกรุ่งเรือง",
+      "type": "company",
+      "aliases": [
+        "บริษัท พลาสติกรุ่งเรือง จำกัด"
+      ]
+    },
+    {
+      "id": "samut-prakan",
+      "name": "จังหวัดสมุทรปราการ",
+      "type": "place",
+      "aliases": []
+    },
+    {
+      "id": "pathum-thani",
+      "name": "จังหวัดปทุมธานี",
+      "type": "place",
+      "aliases": []
+    },
+    {
+      "id": "chiangmai",
+      "name": "ศูนย์เชียงใหม่",
+      "type": "service-center",
+      "aliases": []
+    },
+    {
+      "id": "wifi",
+      "name": "Wi-Fi 2.4 GHz",
+      "type": "concept",
+      "aliases": []
+    },
+    {
+      "id": "router",
+      "name": "เราเตอร์",
+      "type": "concept",
+      "aliases": []
+    },
+    {
+      "id": "wifi-reset",
+      "name": "การรีเซ็ต Wi-Fi",
+      "type": "concept",
+      "aliases": []
+    },
+    {
+      "id": "no-go",
+      "name": "พื้นที่ห้ามเข้า",
+      "type": "concept",
+      "aliases": []
+    },
+    {
+      "id": "t1001",
+      "name": "ticket 1001",
+      "type": "ticket",
+      "aliases": [
+        "คุณวิภา"
+      ]
+    },
+    {
+      "id": "t1004",
+      "name": "ticket 1004",
+      "type": "ticket",
+      "aliases": [
+        "คุณเอกชัย"
+      ]
+    },
+    {
+      "id": "t1007",
+      "name": "ticket 1007",
+      "type": "ticket",
+      "aliases": [
+        "คุณนภัสสร"
+      ]
+    },
+    {
+      "id": "t1011",
+      "name": "ticket 1011",
+      "type": "ticket",
+      "aliases": [
+        "คุณสุรเชษฐ์"
+      ]
+    },
+    {
+      "id": "t1023",
+      "name": "ticket 1023",
+      "type": "ticket",
+      "aliases": [
+        "คุณมาลี"
+      ]
+    },
+    {
+      "id": "t1026",
+      "name": "ticket 1026",
+      "type": "ticket",
+      "aliases": [
+        "คุณปิยะ"
+      ]
+    },
+    {
+      "id": "t1030",
+      "name": "ticket 1030",
+      "type": "ticket",
+      "aliases": [
+        "คุณจันทร์เพ็ญ"
+      ]
+    },
+    {
+      "id": "t1034",
+      "name": "ticket 1034",
+      "type": "ticket",
+      "aliases": [
+        "คุณอนุชา"
+      ]
+    },
+    {
+      "id": "t1042",
+      "name": "ticket 1042",
+      "type": "ticket",
+      "aliases": [
+        "คุณศิริพร"
+      ]
+    },
+    {
+      "id": "t1045",
+      "name": "ticket 1045",
+      "type": "ticket",
+      "aliases": [
+        "คุณธีระ"
+      ]
+    },
+    {
+      "id": "t1049",
+      "name": "ticket 1049",
+      "type": "ticket",
+      "aliases": [
+        "คุณรัตนา"
+      ]
+    },
+    {
+      "id": "t1052",
+      "name": "ticket 1052",
+      "type": "ticket",
+      "aliases": [
+        "คุณประยูร"
+      ]
+    },
+    {
+      "id": "t1061",
+      "name": "ticket 1061",
+      "type": "ticket",
+      "aliases": [
+        "คุณกิตติ"
+      ]
+    },
+    {
+      "id": "t1064",
+      "name": "ticket 1064",
+      "type": "ticket",
+      "aliases": [
+        "คุณพรทิพย์"
+      ]
+    },
+    {
+      "id": "t1068",
+      "name": "ticket 1068",
+      "type": "ticket",
+      "aliases": [
+        "คุณวรวุฒิ"
+      ]
+    },
+    {
+      "id": "t1071",
+      "name": "ticket 1071",
+      "type": "ticket",
+      "aliases": [
+        "คุณสมศรี"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "source": "fj-500",
+      "target": "dock",
+      "label": "ติดตั้งแท่นชาร์จชิดผนัง",
+      "evidence": {
+        "docId": "manual-fj500",
+        "start": 167,
+        "end": 197,
+        "quote": "วางแท่นชาร์จชิดผนังบนพื้นเรียบ"
+      }
+    },
+    {
+      "source": "fj-500",
+      "target": "battery-500",
+      "label": "ใช้แบตเตอรี่",
+      "evidence": {
+        "docId": "manual-fj500",
+        "start": 570,
+        "end": 615,
+        "quote": "FJ-500 ใช้แบตเตอรี่ลิเธียมไอออนขนาด 5,200 mAh"
+      }
+    },
+    {
+      "source": "fj-500",
+      "target": "dock",
+      "label": "กลับแท่นเองเมื่อแบตเตอรี่ต่ำกว่า 15 เปอร์เซ็นต์",
+      "evidence": {
+        "docId": "manual-fj500",
+        "start": 781,
+        "end": 841,
+        "quote": "หากแบตเตอรี่เหลือต่ำกว่า 15 เปอร์เซ็นต์ เครื่องจะกลับแท่นเอง"
+      }
+    },
+    {
+      "source": "main-brush",
+      "target": "cutter",
+      "label": "ตัดเส้นผมที่พันด้วยมีดตัด",
+      "evidence": {
+        "docId": "maintenance",
+        "start": 207,
+        "end": 263,
+        "quote": "ใช้มีดตัดที่ให้มาในกล่องตัดเส้นผมที่พันรอบแปรงแล้วดึงออก"
+      }
+    },
+    {
+      "source": "dustbin",
+      "target": "hepa",
+      "label": "มีไส้กรองที่ห้ามล้างด้วยน้ำ",
+      "evidence": {
+        "docId": "maintenance",
+        "start": 461,
+        "end": 489,
+        "quote": "ห้ามล้างไส้กรอง HEPA ด้วยน้ำ"
+      }
+    },
+    {
+      "source": "e-13",
+      "target": "bumper",
+      "label": "กันชนหน้าติดค้าง",
+      "evidence": {
+        "docId": "error-codes",
+        "start": 299,
+        "end": 320,
+        "quote": "E-13 กันชนหน้าติดค้าง"
+      }
+    },
+    {
+      "source": "e-21",
+      "target": "side-brush",
+      "label": "แปรงข้างหมุนไม่ได้",
+      "evidence": {
+        "docId": "error-codes",
+        "start": 398,
+        "end": 421,
+        "quote": "E-21 แปรงข้างหมุนไม่ได้"
+      }
+    },
+    {
+      "source": "e-24",
+      "target": "main-brush",
+      "label": "แปรงหลักติดขัดเพราะมีสิ่งพัน",
+      "evidence": {
+        "docId": "error-codes",
+        "start": 479,
+        "end": 556,
+        "quote": "E-24 แปรงหลักติดขัด: มีเส้นผม สายรัด หรือเศษผ้าพันแปรงหลักจนมอเตอร์หมุนไม่ได้"
+      }
+    },
+    {
+      "source": "e-31",
+      "target": "dustbin",
+      "label": "ไม่พบถังเก็บฝุ่น",
+      "evidence": {
+        "docId": "error-codes",
+        "start": 656,
+        "end": 677,
+        "quote": "E-31 ไม่พบถังเก็บฝุ่น"
+      }
+    },
+    {
+      "source": "e-42",
+      "target": "lidar",
+      "label": "เลเซอร์นำทางติดขัด",
+      "evidence": {
+        "docId": "error-codes",
+        "start": 795,
+        "end": 818,
+        "quote": "E-42 เลเซอร์นำทางติดขัด"
+      }
+    },
+    {
+      "source": "e-42",
+      "target": "ladprao",
+      "label": "ขึ้นซ้ำให้ส่งเครื่องไปศูนย์ลาดพร้าว",
+      "evidence": {
+        "docId": "error-codes",
+        "start": 934,
+        "end": 982,
+        "quote": "หากยังขึ้น E-42 ซ้ำ ให้ส่งเครื่องไปศูนย์ลาดพร้าว"
+      }
+    },
+    {
+      "source": "e-45",
+      "target": "cliff-sensor",
+      "label": "เซนเซอร์หน้าผาสกปรก",
+      "evidence": {
+        "docId": "error-codes",
+        "start": 983,
+        "end": 1007,
+        "quote": "E-45 เซนเซอร์หน้าผาสกปรก"
+      }
+    },
+    {
+      "source": "e-53",
+      "target": "dock",
+      "label": "ชาร์จไม่เข้า ให้เช็ดหน้าสัมผัสแท่นชาร์จ",
+      "evidence": {
+        "docId": "error-codes",
+        "start": 1182,
+        "end": 1226,
+        "quote": "E-53 ชาร์จไม่เข้า: เช็ดหน้าสัมผัสบนแท่นชาร์จ"
+      }
+    },
+    {
+      "source": "warranty",
+      "target": "dock",
+      "label": "รับประกันแบตเตอรี่และแท่นชาร์จ 1 ปี",
+      "evidence": {
+        "docId": "warranty",
+        "start": 83,
+        "end": 118,
+        "quote": "แบตเตอรี่และแท่นชาร์จรับประกัน 1 ปี"
+      }
+    },
+    {
+      "source": "warranty",
+      "target": "app",
+      "label": "ต้องลงทะเบียนในแอปภายใน 30 วัน",
+      "evidence": {
+        "docId": "warranty",
+        "start": 204,
+        "end": 248,
+        "quote": "ต้องลงทะเบียนสินค้าในแอปภายใน 30 วันหลังซื้อ"
+      }
+    },
+    {
+      "source": "main-brush",
+      "target": "warranty",
+      "label": "เส้นผมพันแปรงไม่ใช่ความบกพร่อง",
+      "evidence": {
+        "docId": "warranty",
+        "start": 486,
+        "end": 552,
+        "quote": "เส้นผมพันแปรงถือเป็นการดูแลรักษาตามปกติ ไม่ใช่ความบกพร่องของสินค้า"
+      }
+    },
+    {
+      "source": "battery-degradation",
+      "target": "warranty",
+      "label": "ความจุต่ำกว่า 60 เปอร์เซ็นต์ในปีแรกเปลี่ยนให้ฟรี",
+      "evidence": {
+        "docId": "warranty",
+        "start": 570,
+        "end": 677,
+        "quote": "หากความจุแบตเตอรี่ลดลงต่ำกว่า 60 เปอร์เซ็นต์ภายใน 1 ปีแรก บริษัทจะเปลี่ยนแบตเตอรี่ใหม่ให้โดยไม่มีค่าใช้จ่าย"
+      }
+    },
+    {
+      "source": "warranty",
+      "target": "app",
+      "label": "เคลมผ่านแชตในแอป",
+      "evidence": {
+        "docId": "warranty",
+        "start": 741,
+        "end": 775,
+        "quote": "ติดต่อฝ่ายบริการลูกค้าผ่านแชตในแอป"
+      }
+    },
+    {
+      "source": "fj-300",
+      "target": "battery-300",
+      "label": "ใช้แบตเตอรี่",
+      "evidence": {
+        "docId": "products",
+        "start": 102,
+        "end": 137,
+        "quote": "แรงดูด 2,500 Pa แบตเตอรี่ 2,600 mAh"
+      }
+    },
+    {
+      "source": "fj-500",
+      "target": "lidar",
+      "label": "นำทางด้วยเลเซอร์ LiDAR",
+      "evidence": {
+        "docId": "products",
+        "start": 214,
+        "end": 254,
+        "quote": "FJ-500 รุ่นขายดี: นำทางด้วยเลเซอร์ LiDAR"
+      }
+    },
+    {
+      "source": "fj-500",
+      "target": "battery-500",
+      "label": "ใช้แบตเตอรี่",
+      "evidence": {
+        "docId": "products",
+        "start": 278,
+        "end": 313,
+        "quote": "แรงดูด 4,000 Pa แบตเตอรี่ 5,200 mAh"
+      }
+    },
+    {
+      "source": "fj-700",
+      "target": "lidar",
+      "label": "นำทางด้วยเลเซอร์ LiDAR ร่วมกับกล้อง",
+      "evidence": {
+        "docId": "products",
+        "start": 353,
+        "end": 419,
+        "quote": "FJ-700 รุ่นท็อป: นำทางด้วยเลเซอร์ LiDAR ร่วมกับกล้องหลบสิ่งกีดขวาง"
+      }
+    },
+    {
+      "source": "fj-700",
+      "target": "auto-empty",
+      "label": "มีแท่นเทฝุ่นอัตโนมัติ",
+      "evidence": {
+        "docId": "products",
+        "start": 436,
+        "end": 457,
+        "quote": "มีแท่นเทฝุ่นอัตโนมัติ"
+      }
+    },
+    {
+      "source": "battery-300",
+      "target": "sri-energy",
+      "label": "สั่งจากบริษัท",
+      "evidence": {
+        "docId": "products",
+        "start": 517,
+        "end": 578,
+        "quote": "แบตเตอรี่ของ FJ-300 และ FJ-500 สั่งจากบริษัท ศรีพลังงาน จำกัด"
+      }
+    },
+    {
+      "source": "battery-500",
+      "target": "sri-energy",
+      "label": "สั่งจากบริษัท",
+      "evidence": {
+        "docId": "products",
+        "start": 517,
+        "end": 578,
+        "quote": "แบตเตอรี่ของ FJ-300 และ FJ-500 สั่งจากบริษัท ศรีพลังงาน จำกัด"
+      }
+    },
+    {
+      "source": "fj-700",
+      "target": "battery-700",
+      "label": "ใช้ชุดแบตเตอรี่",
+      "evidence": {
+        "docId": "products",
+        "start": 583,
+        "end": 616,
+        "quote": "ชุดแบตเตอรี่ 6,400 mAh ของ FJ-700"
+      }
+    },
+    {
+      "source": "battery-700",
+      "target": "warycell",
+      "label": "สั่งจากบริษัท",
+      "evidence": {
+        "docId": "products",
+        "start": 583,
+        "end": 646,
+        "quote": "ชุดแบตเตอรี่ 6,400 mAh ของ FJ-700 สั่งจากบริษัท วารีเซลล์ จำกัด"
+      }
+    },
+    {
+      "source": "suction-motor",
+      "target": "thong-motor",
+      "label": "มาจากบริษัท",
+      "evidence": {
+        "docId": "products",
+        "start": 684,
+        "end": 742,
+        "quote": "มอเตอร์ดูดของทุกรุ่นมาจากบริษัท ทองมอเตอร์ อินดัสทรี จำกัด"
+      }
+    },
+    {
+      "source": "lidar",
+      "target": "line-optic",
+      "label": "มาจากบริษัท",
+      "evidence": {
+        "docId": "products",
+        "start": 746,
+        "end": 808,
+        "quote": "โมดูลเลเซอร์ของ FJ-500 กับ FJ-700 มาจากบริษัท ไลน์ออปติก จำกัด"
+      }
+    },
+    {
+      "source": "sri-energy",
+      "target": "nakhon-ratchasima",
+      "label": "ฐานการผลิตอยู่ที่",
+      "evidence": {
+        "docId": "suppliers",
+        "start": 156,
+        "end": 203,
+        "quote": "ฐานการผลิตอยู่ที่อำเภอปากช่อง จังหวัดนครราชสีมา"
+      }
+    },
+    {
+      "source": "warycell",
+      "target": "rayong",
+      "label": "ฐานการผลิตอยู่ที่",
+      "evidence": {
+        "docId": "suppliers",
+        "start": 281,
+        "end": 407,
+        "quote": "บริษัท วารีเซลล์ จำกัด: ผลิตเซลล์ลิเธียมไอออนและประกอบแพ็กความจุสูง ฐานการผลิตอยู่ในนิคมอุตสาหกรรมที่อำเภอปลวกแดง จังหวัดระยอง"
+      }
+    },
+    {
+      "source": "thong-motor",
+      "target": "chonburi",
+      "label": "โรงงานอยู่ที่",
+      "evidence": {
+        "docId": "suppliers",
+        "start": 529,
+        "end": 568,
+        "quote": "โรงงานอยู่ที่อำเภอศรีราชา จังหวัดชลบุรี"
+      }
+    },
+    {
+      "source": "plastic",
+      "target": "dustbin",
+      "label": "ขึ้นรูปพลาสติก",
+      "evidence": {
+        "docId": "suppliers",
+        "start": 631,
+        "end": 669,
+        "quote": "ขึ้นรูปพลาสติกตัวเครื่องและถังเก็บฝุ่น"
+      }
+    },
+    {
+      "source": "plastic",
+      "target": "samut-prakan",
+      "label": "โรงงานอยู่ที่",
+      "evidence": {
+        "docId": "suppliers",
+        "start": 670,
+        "end": 701,
+        "quote": "โรงงานอยู่ที่จังหวัดสมุทรปราการ"
+      }
+    },
+    {
+      "source": "line-optic",
+      "target": "pathum-thani",
+      "label": "คลังสินค้าอยู่ที่",
+      "evidence": {
+        "docId": "suppliers",
+        "start": 760,
+        "end": 792,
+        "quote": "คลังสินค้าอยู่ที่จังหวัดปทุมธานี"
+      }
+    },
+    {
+      "source": "ladprao",
+      "target": "lidar",
+      "label": "ศูนย์เดียวที่เปลี่ยนโมดูลเลเซอร์ได้ทันที",
+      "evidence": {
+        "docId": "service-centers",
+        "start": 177,
+        "end": 228,
+        "quote": "เป็นศูนย์เดียวที่เปลี่ยนโมดูลเลเซอร์ LiDAR ได้ทันที"
+      }
+    },
+    {
+      "source": "chiangmai",
+      "target": "ladprao",
+      "label": "ส่งงานเปลี่ยนเลเซอร์ต่อไป",
+      "evidence": {
+        "docId": "service-centers",
+        "start": 318,
+        "end": 358,
+        "quote": "งานเปลี่ยนเลเซอร์จะส่งต่อไปศูนย์ลาดพร้าว"
+      }
+    },
+    {
+      "source": "app",
+      "target": "fj-500",
+      "label": "ใช้ได้กับ",
+      "evidence": {
+        "docId": "app-guide",
+        "start": 0,
+        "end": 49,
+        "quote": "คู่มือแอปฝุ่นจาง Home ใช้ได้กับ FJ-500 และ FJ-700"
+      }
+    },
+    {
+      "source": "app",
+      "target": "fj-700",
+      "label": "ใช้ได้กับ",
+      "evidence": {
+        "docId": "app-guide",
+        "start": 0,
+        "end": 49,
+        "quote": "คู่มือแอปฝุ่นจาง Home ใช้ได้กับ FJ-500 และ FJ-700"
+      }
+    },
+    {
+      "source": "fj-300",
+      "target": "app",
+      "label": "ไม่มี Wi-Fi จึงใช้กับแอปไม่ได้",
+      "evidence": {
+        "docId": "app-guide",
+        "start": 55,
+        "end": 92,
+        "quote": "FJ-300 ไม่มี Wi-Fi จึงใช้กับแอปไม่ได้"
+      }
+    },
+    {
+      "source": "app",
+      "target": "wifi",
+      "label": "เชื่อมต่อได้เฉพาะ Wi-Fi 2.4 GHz",
+      "evidence": {
+        "docId": "app-guide",
+        "start": 107,
+        "end": 159,
+        "quote": "เครื่องรองรับ Wi-Fi 2.4 GHz เท่านั้น ไม่รองรับ 5 GHz"
+      }
+    },
+    {
+      "source": "router",
+      "target": "wifi",
+      "label": "ถ้ารวมสองคลื่นให้แยกเครือข่าย 2.4 GHz",
+      "evidence": {
+        "docId": "app-guide",
+        "start": 160,
+        "end": 239,
+        "quote": "หากเราเตอร์รวมสองคลื่นไว้ในชื่อเครือข่ายเดียว ให้เปิดเครือข่ายแยกสำหรับ 2.4 GHz"
+      }
+    },
+    {
+      "source": "wifi-reset",
+      "target": "router",
+      "label": "ทำเมื่อเปลี่ยนเราเตอร์หรือรหัส Wi-Fi",
+      "evidence": {
+        "docId": "app-guide",
+        "start": 257,
+        "end": 291,
+        "quote": "เมื่อเปลี่ยนเราเตอร์หรือรหัส Wi-Fi"
+      }
+    },
+    {
+      "source": "wifi-reset",
+      "target": "app",
+      "label": "แล้วเพิ่มเครื่องในแอปใหม่",
+      "evidence": {
+        "docId": "app-guide",
+        "start": 293,
+        "end": 382,
+        "quote": "กดปุ่มกลับแท่นและปุ่มเริ่มพร้อมกันค้างไว้ 5 วินาทีจนได้ยินเสียง แล้วเพิ่มเครื่องในแอปใหม่"
+      }
+    },
+    {
+      "source": "app",
+      "target": "no-go",
+      "label": "วาดพื้นที่ห้ามเข้าได้",
+      "evidence": {
+        "docId": "app-guide",
+        "start": 484,
+        "end": 508,
+        "quote": "และวาดพื้นที่ห้ามเข้าได้"
+      }
+    },
+    {
+      "source": "e-24",
+      "target": "main-brush",
+      "label": "มักเกิดจากเส้นผมหรือขนสัตว์พันแปรง",
+      "evidence": {
+        "docId": "faq",
+        "start": 84,
+        "end": 133,
+        "quote": "แปรงหลักติดขัด มักเกิดจากเส้นผมหรือขนสัตว์พันแปรง"
+      }
+    },
+    {
+      "source": "t1001",
+      "target": "fj-500",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 58,
+        "end": 84,
+        "quote": "ticket 1001 คุณวิภา FJ-500"
+      }
+    },
+    {
+      "source": "t1001",
+      "target": "main-brush",
+      "label": "ผมยาวพันแปรงหลัก",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 118,
+        "end": 143,
+        "quote": "พบผมยาวพันแปรงหลักแน่นมาก"
+      }
+    },
+    {
+      "source": "t1004",
+      "target": "fj-700",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 181,
+        "end": 209,
+        "quote": "ticket 1004 คุณเอกชัย FJ-700"
+      }
+    },
+    {
+      "source": "t1004",
+      "target": "app",
+      "label": "เพิ่มเครื่องในแอปไม่สำเร็จ",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 211,
+        "end": 237,
+        "quote": "เพิ่มเครื่องในแอปไม่สำเร็จ"
+      }
+    },
+    {
+      "source": "t1004",
+      "target": "router",
+      "label": "เราเตอร์ส่งเฉพาะ 5 GHz",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 238,
+        "end": 275,
+        "quote": "ตรวจพบว่าเราเตอร์ส่งสัญญาณเฉพาะ 5 GHz"
+      }
+    },
+    {
+      "source": "t1007",
+      "target": "fj-300",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 326,
+        "end": 354,
+        "quote": "ticket 1007 คุณนภัสสร FJ-300"
+      }
+    },
+    {
+      "source": "t1007",
+      "target": "bumper",
+      "label": "กันชนหน้าแตกมาจากการขนส่ง",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 370,
+        "end": 387,
+        "quote": "กันชนหน้ามีรอยแตก"
+      }
+    },
+    {
+      "source": "t1011",
+      "target": "fj-500",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 417,
+        "end": 447,
+        "quote": "ticket 1011 คุณสุรเชษฐ์ FJ-500"
+      }
+    },
+    {
+      "source": "t1011",
+      "target": "main-brush",
+      "label": "ขนแมวพันแปรงหลัก",
+      "evidence": {
+        "docId": "tickets-jan",
+        "start": 469,
+        "end": 488,
+        "quote": "ขนแมวพันรอบแปรงหลัก"
+      }
+    },
+    {
+      "source": "t1023",
+      "target": "fj-300",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 62,
+        "end": 88,
+        "quote": "ticket 1023 คุณมาลี FJ-300"
+      }
+    },
+    {
+      "source": "t1023",
+      "target": "battery-degradation",
+      "label": "ใช้งานได้สั้นลงเหลือ 40 นาที",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 103,
+        "end": 147,
+        "quote": "ทำความสะอาดได้แค่ 40 นาทีจากเดิมเกือบชั่วโมง"
+      }
+    },
+    {
+      "source": "t1023",
+      "target": "warranty",
+      "label": "พ้นประกันแบตเตอรี่แล้ว",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 178,
+        "end": 203,
+        "quote": "แต่พ้นประกันแบตเตอรี่แล้ว"
+      }
+    },
+    {
+      "source": "t1026",
+      "target": "fj-700",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 242,
+        "end": 268,
+        "quote": "ticket 1026 คุณปิยะ FJ-700"
+      }
+    },
+    {
+      "source": "t1026",
+      "target": "router",
+      "label": "เปลี่ยนเราเตอร์ใหม่",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 270,
+        "end": 293,
+        "quote": "หลังเปลี่ยนเราเตอร์ใหม่"
+      }
+    },
+    {
+      "source": "t1026",
+      "target": "app",
+      "label": "แอปแสดงว่าเครื่องออฟไลน์",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 294,
+        "end": 322,
+        "quote": "แอปแสดงว่าเครื่องออฟไลน์ตลอด"
+      }
+    },
+    {
+      "source": "t1026",
+      "target": "wifi-reset",
+      "label": "แก้ด้วยการรีเซ็ต Wi-Fi",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 323,
+        "end": 367,
+        "quote": "แนะนำให้รีเซ็ต Wi-Fi ของเครื่องแล้วเพิ่มใหม่"
+      }
+    },
+    {
+      "source": "t1030",
+      "target": "fj-500",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 382,
+        "end": 414,
+        "quote": "ticket 1030 คุณจันทร์เพ็ญ FJ-500"
+      }
+    },
+    {
+      "source": "t1030",
+      "target": "e-45",
+      "label": "ขึ้น E-45 บนพรมสีดำ",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 416,
+        "end": 456,
+        "quote": "ขึ้นรหัส E-45 ทุกครั้งที่วิ่งผ่านพรมสีดำ"
+      }
+    },
+    {
+      "source": "t1030",
+      "target": "no-go",
+      "label": "แก้ด้วยการวาดพื้นที่ห้ามเข้า",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 499,
+        "end": 529,
+        "quote": "ให้วาดพื้นที่ห้ามเข้าบนพรมนั้น"
+      }
+    },
+    {
+      "source": "t1034",
+      "target": "fj-500",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 530,
+        "end": 557,
+        "quote": "ticket 1034 คุณอนุชา FJ-500"
+      }
+    },
+    {
+      "source": "t1034",
+      "target": "main-brush",
+      "label": "หนังยางและเส้นผมพันแปรงหลัก",
+      "evidence": {
+        "docId": "tickets-feb",
+        "start": 588,
+        "end": 633,
+        "quote": "หนังยางและเส้นผมพันแปรงหลักจนเครื่องหยุดทำงาน"
+      }
+    },
+    {
+      "source": "t1042",
+      "target": "fj-500",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 58,
+        "end": 86,
+        "quote": "ticket 1042 คุณศิริพร FJ-500"
+      }
+    },
+    {
+      "source": "t1042",
+      "target": "main-brush",
+      "label": "ผมยาวพันแปรงหลักเกือบทุกวัน",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 88,
+        "end": 130,
+        "quote": "ผมยาวของสมาชิกในบ้านพันแปรงหลักเกือบทุกวัน"
+      }
+    },
+    {
+      "source": "t1042",
+      "target": "warranty",
+      "label": "ขอเคลมแต่ผมพันไม่อยู่ในประกัน",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 184,
+        "end": 220,
+        "quote": "การพันของเส้นผมไม่อยู่ในการรับประกัน"
+      }
+    },
+    {
+      "source": "t1045",
+      "target": "fj-700",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 247,
+        "end": 273,
+        "quote": "ticket 1045 คุณธีระ FJ-700"
+      }
+    },
+    {
+      "source": "t1045",
+      "target": "dock",
+      "label": "หาแท่นไม่เจอหลังย้ายแท่น",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 275,
+        "end": 315,
+        "quote": "เครื่องหาแท่นไม่เจอหลังย้ายแท่นไปอีกห้อง"
+      }
+    },
+    {
+      "source": "t1045",
+      "target": "app",
+      "label": "แก้ด้วยการสร้างแผนที่ใหม่ในแอป",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 316,
+        "end": 343,
+        "quote": "ให้สั่งสร้างแผนที่ใหม่ในแอป"
+      }
+    },
+    {
+      "source": "t1049",
+      "target": "fj-500",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 355,
+        "end": 382,
+        "quote": "ticket 1049 คุณรัตนา FJ-500"
+      }
+    },
+    {
+      "source": "t1049",
+      "target": "wifi",
+      "label": "เครื่องหลุดจาก Wi-Fi",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 422,
+        "end": 442,
+        "quote": "เครื่องหลุดจาก Wi-Fi"
+      }
+    },
+    {
+      "source": "t1049",
+      "target": "router",
+      "label": "เราเตอร์เปลี่ยนเป็น 5 GHz เอง",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 443,
+        "end": 483,
+        "quote": "เพราะเราเตอร์เปลี่ยนเป็น 5 GHz อัตโนมัติ"
+      }
+    },
+    {
+      "source": "t1052",
+      "target": "fj-300",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 510,
+        "end": 538,
+        "quote": "ticket 1052 คุณประยูร FJ-300"
+      }
+    },
+    {
+      "source": "t1052",
+      "target": "battery-degradation",
+      "label": "แบตเตอรี่อยู่ได้ไม่ถึง 30 นาที",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 540,
+        "end": 570,
+        "quote": "แบตเตอรี่อยู่ได้ไม่ถึง 30 นาที"
+      }
+    },
+    {
+      "source": "t1052",
+      "target": "warranty",
+      "label": "เปลี่ยนแบตเตอรี่ฟรีตามประกัน",
+      "evidence": {
+        "docId": "tickets-mar",
+        "start": 623,
+        "end": 665,
+        "quote": "จึงเปลี่ยนแบตเตอรี่ให้ฟรีตามเงื่อนไขประกัน"
+      }
+    },
+    {
+      "source": "t1061",
+      "target": "fj-700",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 58,
+        "end": 85,
+        "quote": "ticket 1061 คุณกิตติ FJ-700"
+      }
+    },
+    {
+      "source": "t1061",
+      "target": "auto-empty",
+      "label": "แท่นเทฝุ่นเสียงดังเพราะถุงเต็ม",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 87,
+        "end": 124,
+        "quote": "แท่นเทฝุ่นอัตโนมัติส่งเสียงดังผิดปกติ"
+      }
+    },
+    {
+      "source": "t1064",
+      "target": "fj-500",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 172,
+        "end": 201,
+        "quote": "ticket 1064 คุณพรทิพย์ FJ-500"
+      }
+    },
+    {
+      "source": "t1064",
+      "target": "main-brush",
+      "label": "ขนสุนัขพันแปรงหลัก",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 220,
+        "end": 249,
+        "quote": "ขนสุนัขพันแปรงหลักและแปรงข้าง"
+      }
+    },
+    {
+      "source": "t1064",
+      "target": "side-brush",
+      "label": "ขนสุนัขพันแปรงข้าง",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 220,
+        "end": 249,
+        "quote": "ขนสุนัขพันแปรงหลักและแปรงข้าง"
+      }
+    },
+    {
+      "source": "t1068",
+      "target": "fj-500",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 329,
+        "end": 357,
+        "quote": "ticket 1068 คุณวรวุฒิ FJ-500"
+      }
+    },
+    {
+      "source": "t1068",
+      "target": "app",
+      "label": "แอปแจ้งว่าเชื่อมต่อไม่ได้",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 359,
+        "end": 391,
+        "quote": "แอปแจ้งว่าเครื่องเชื่อมต่อไม่ได้"
+      }
+    },
+    {
+      "source": "t1068",
+      "target": "wifi-reset",
+      "label": "แก้ด้วยการรีเซ็ต Wi-Fi",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 418,
+        "end": 462,
+        "quote": "แนะนำขั้นตอนรีเซ็ต Wi-Fi และเพิ่มเครื่องใหม่"
+      }
+    },
+    {
+      "source": "t1071",
+      "target": "fj-300",
+      "label": "ใช้รุ่น",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 480,
+        "end": 507,
+        "quote": "ticket 1071 คุณสมศรี FJ-300"
+      }
+    },
+    {
+      "source": "t1071",
+      "target": "battery-degradation",
+      "label": "ใช้งานได้สั้นลงเหลือ 35 นาที",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 509,
+        "end": 540,
+        "quote": "ใช้งานได้สั้นลงเหลือราว 35 นาที"
+      }
+    },
+    {
+      "source": "t1071",
+      "target": "warranty",
+      "label": "ความจุเหลือ 58 เปอร์เซ็นต์ในปีแรก จึงได้แบตเตอรี่ใหม่",
+      "evidence": {
+        "docId": "tickets-apr",
+        "start": 541,
+        "end": 587,
+        "quote": "ตรวจพบความจุแบตเตอรี่ 58 เปอร์เซ็นต์ภายในปีแรก"
+      }
+    }
+  ],
+  "reports": [
+    {
+      "id": "fj500-brush",
+      "members": [
+        "battery-500",
+        "cutter",
+        "e-21",
+        "e-24",
+        "fj-500",
+        "main-brush",
+        "side-brush",
+        "t1001",
+        "t1011",
+        "t1034",
+        "t1042",
+        "t1064"
+      ],
+      "title": "FJ-500 กับเส้นผมและขนสัตว์พันแปรง",
+      "text": "กลุ่มนี้มีแปรงหลักเป็นศูนย์กลาง ลูกค้า 5 ราย (ticket 1001, 1011, 1034, 1042, 1064) แจ้งว่าเส้นผม ขนแมว ขนสุนัข หรือหนังยางพันแปรงหลักจนเครื่องหยุดหรือดูดไม่ขึ้น พบทุกเดือนตั้งแต่มกราคมถึงเมษายน และทุกรายใช้รุ่น FJ-500 ticket 1064 พันแปรงข้างด้วย รหัส E-24 คือแปรงหลักติดขัดเพราะมีสิ่งพัน ส่วน E-21 คือแปรงข้างหมุนไม่ได้ วิธีแก้คือตัดสิ่งที่พันออกด้วยมีดตัดที่ให้มา FJ-500 ใช้แบตเตอรี่ 5,200 mAh"
+    },
+    {
+      "id": "fj700-supply-dock",
+      "members": [
+        "auto-empty",
+        "battery-700",
+        "dock",
+        "e-53",
+        "fj-700",
+        "rayong",
+        "t1045",
+        "t1061",
+        "warycell"
+      ],
+      "title": "FJ-700 แบตเตอรี่จากวารีเซลล์ และแท่นของเครื่อง",
+      "text": "FJ-700 ใช้ชุดแบตเตอรี่ 6,400 mAh ที่สั่งจากบริษัท วารีเซลล์ จำกัด ซึ่งมีฐานการผลิตในนิคมอุตสาหกรรมที่อำเภอปลวกแดง จังหวัดระยอง FJ-700 มีแท่นเทฝุ่นอัตโนมัติ ticket 1061 แจ้งว่าแท่นนี้ส่งเสียงดังเพราะถุงเก็บฝุ่นเต็ม ticket 1045 แจ้งว่าเครื่องหาแท่นชาร์จไม่เจอหลังย้ายแท่นไปอีกห้อง ส่วนรหัส E-53 คือชาร์จไม่เข้า ให้เช็ดหน้าสัมผัสบนแท่นชาร์จ"
+    },
+    {
+      "id": "dustbin",
+      "members": [
+        "dustbin",
+        "e-31",
+        "hepa",
+        "plastic",
+        "samut-prakan"
+      ],
+      "title": "ถังเก็บฝุ่นและผู้ผลิต",
+      "text": "ถังเก็บฝุ่นขึ้นรูปโดยบริษัท พลาสติกรุ่งเรือง จำกัด ซึ่งมีโรงงานที่จังหวัดสมุทรปราการ ถังเก็บฝุ่นมีไส้กรอง HEPA ที่ห้ามล้างด้วยน้ำ รหัส E-31 หมายถึงเครื่องไม่พบถังเก็บฝุ่น"
+    },
+    {
+      "id": "fj300-battery-bumper",
+      "members": [
+        "battery-degradation",
+        "bumper",
+        "e-13",
+        "fj-300",
+        "t1007",
+        "t1023",
+        "t1052",
+        "t1071",
+        "warranty"
+      ],
+      "title": "FJ-300 แบตเตอรี่เสื่อม การรับประกัน และกันชนหน้า",
+      "text": "ticket ลูกค้า 3 ใบ (1023, 1052, 1071) เป็นรุ่น FJ-300 ที่แบตเตอรี่ใช้งานได้สั้นลงเหลือไม่เกิน 40 นาที พบในเดือนกุมภาพันธ์ มีนาคม และเมษายน การรับประกันเปลี่ยนแบตเตอรี่ให้ฟรีถ้าความจุต่ำกว่า 60 เปอร์เซ็นต์ภายในปีแรก ticket 1052 และ 1071 จึงได้แบตเตอรี่ใหม่ ส่วน ticket 1023 พ้นประกันแล้ว อีกเรื่องในกลุ่มนี้คือ ticket 1007 รุ่น FJ-300 ที่กันชนหน้าแตกมาจากการขนส่ง รหัส E-13 คือกันชนหน้าติดค้าง"
+    },
+    {
+      "id": "lidar-service",
+      "members": [
+        "chiangmai",
+        "e-42",
+        "ladprao",
+        "lidar",
+        "line-optic",
+        "pathum-thani"
+      ],
+      "title": "โมดูลเลเซอร์ LiDAR และงานซ่อมที่ศูนย์ลาดพร้าว",
+      "text": "โมดูลเลเซอร์ LiDAR มาจากบริษัท ไลน์ออปติก จำกัด ซึ่งมีคลังสินค้าที่จังหวัดปทุมธานี รหัส E-42 คือเลเซอร์นำทางติดขัด หากขึ้นซ้ำให้ส่งเครื่องไปศูนย์ลาดพร้าว ซึ่งเป็นศูนย์เดียวที่เปลี่ยนโมดูลเลเซอร์ได้ทันที ศูนย์เชียงใหม่ก็ส่งงานเปลี่ยนเลเซอร์ต่อไปที่ศูนย์ลาดพร้าว"
+    },
+    {
+      "id": "cliff-sensor",
+      "members": [
+        "cliff-sensor",
+        "e-45",
+        "no-go",
+        "t1030"
+      ],
+      "title": "เซนเซอร์หน้าผาและรหัส E-45",
+      "text": "รหัส E-45 คือเซนเซอร์หน้าผาสกปรก ticket 1030 แจ้งว่าเครื่องขึ้น E-45 ทุกครั้งที่วิ่งผ่านพรมสีดำ วิธีแก้คือวาดพื้นที่ห้ามเข้าบนพรมนั้น"
+    },
+    {
+      "id": "app-connection",
+      "members": [
+        "app",
+        "router",
+        "t1004",
+        "t1026",
+        "t1049",
+        "t1068",
+        "wifi",
+        "wifi-reset"
+      ],
+      "title": "แอปเชื่อมต่อกับเครื่องไม่ได้",
+      "text": "ลูกค้า 4 ราย (ticket 1004, 1026, 1049, 1068) แจ้งว่าแอปฝุ่นจาง Home เชื่อมต่อกับเครื่องไม่ได้ เพิ่มเครื่องไม่สำเร็จ หรือเครื่องหลุดจาก Wi-Fi พบทุกเดือนตั้งแต่มกราคมถึงเมษายน สาเหตุคือเครื่องรองรับเฉพาะ Wi-Fi 2.4 GHz แต่เราเตอร์ส่งหรือเปลี่ยนไปใช้ 5 GHz หรือลูกค้าเปลี่ยนเราเตอร์หรือรหัส Wi-Fi วิธีแก้คือแยกเครือข่าย 2.4 GHz หรือรีเซ็ต Wi-Fi ของเครื่องแล้วเพิ่มเครื่องในแอปใหม่"
+    },
+    {
+      "id": "sri-energy",
+      "members": [
+        "battery-300",
+        "nakhon-ratchasima",
+        "sri-energy"
+      ],
+      "title": "แบตเตอรี่จากศรีพลังงาน",
+      "text": "แบตเตอรี่ 2,600 mAh ของ FJ-300 และแบตเตอรี่ 5,200 mAh ของ FJ-500 สั่งจากบริษัท ศรีพลังงาน จำกัด ซึ่งมีฐานการผลิตที่อำเภอปากช่อง จังหวัดนครราชสีมา"
+    },
+    {
+      "id": "suction-motor",
+      "members": [
+        "chonburi",
+        "suction-motor",
+        "thong-motor"
+      ],
+      "title": "มอเตอร์ดูดจากทองมอเตอร์ อินดัสทรี",
+      "text": "มอเตอร์ดูดของทุกรุ่นมาจากบริษัท ทองมอเตอร์ อินดัสทรี จำกัด ซึ่งมีโรงงานที่อำเภอศรีราชา จังหวัดชลบุรี"
+    },
+    {
+      "id": "dock",
+      "members": [
+        "dock",
+        "e-53",
+        "t1045"
+      ],
+      "title": "แท่นชาร์จ",
+      "text": "รหัส E-53 คือชาร์จไม่เข้า ให้เช็ดหน้าสัมผัสบนแท่นชาร์จ ticket 1045 แจ้งว่าเครื่องหาแท่นไม่เจอหลังย้ายแท่นไปอีกห้อง"
+    },
+    {
+      "id": "fj700-supply",
+      "members": [
+        "auto-empty",
+        "battery-700",
+        "fj-700",
+        "rayong",
+        "t1061",
+        "warycell"
+      ],
+      "title": "FJ-700 และแบตเตอรี่จากวารีเซลล์",
+      "text": "FJ-700 ใช้ชุดแบตเตอรี่ 6,400 mAh ที่สั่งจากบริษัท วารีเซลล์ จำกัด ซึ่งมีฐานการผลิตในนิคมอุตสาหกรรมที่อำเภอปลวกแดง จังหวัดระยอง FJ-700 มีแท่นเทฝุ่นอัตโนมัติ ticket 1061 แจ้งว่าแท่นนี้ส่งเสียงดังเพราะถุงเก็บฝุ่นเต็ม"
+    },
+    {
+      "id": "bumper",
+      "members": [
+        "bumper",
+        "e-13",
+        "t1007"
+      ],
+      "title": "กันชนหน้า",
+      "text": "รหัส E-13 คือกันชนหน้าติดค้าง FJ-300 เครื่องหนึ่งมาถึงพร้อมกันชนหน้าแตกเพราะกล่องพัสดุบุบ จึงได้เครื่องใหม่ (ticket 1007)"
+    },
+    {
+      "id": "fj300-battery",
+      "members": [
+        "battery-degradation",
+        "fj-300",
+        "t1023",
+        "t1052",
+        "t1071",
+        "warranty"
+      ],
+      "title": "FJ-300 แบตเตอรี่เสื่อมและการรับประกัน",
+      "text": "ticket ลูกค้า 3 ใบ (1023, 1052, 1071) เป็นรุ่น FJ-300 ที่แบตเตอรี่ใช้งานได้สั้นลงเหลือไม่เกิน 40 นาที พบในเดือนกุมภาพันธ์ มีนาคม และเมษายน การรับประกันเปลี่ยนแบตเตอรี่ให้ฟรีถ้าความจุต่ำกว่า 60 เปอร์เซ็นต์ภายในปีแรก ticket 1052 และ 1071 จึงได้แบตเตอรี่ใหม่ ส่วน ticket 1023 พ้นประกันแล้ว"
+    }
+  ],
+  "partials": [
+    {
+      "queryId": "battery",
+      "reportId": "fj500-brush",
+      "text": "FJ-500 ใช้แบตเตอรี่ 5,200 mAh แต่รายงานนี้ไม่ได้บอกว่าชาร์จเต็มแล้วทำงานได้นานเท่าไร",
+      "requiresEvidence": [
+        {
+          "docId": "manual-fj500",
+          "start": 570,
+          "end": 615,
+          "quote": "FJ-500 ใช้แบตเตอรี่ลิเธียมไอออนขนาด 5,200 mAh"
+        }
+      ]
+    },
+    {
+      "queryId": "battery",
+      "reportId": "fj300-battery-bumper",
+      "text": "รายงานนี้พูดถึงแบตเตอรี่ของ FJ-300 ที่ใช้งานได้สั้นลง ไม่ได้พูดถึงเวลาทำงานของ FJ-500",
+      "requiresEvidence": []
+    },
+    {
+      "queryId": "battery",
+      "reportId": "fj300-battery",
+      "text": "รายงานนี้พูดถึงแบตเตอรี่ของ FJ-300 ที่ใช้งานได้สั้นลง ไม่ได้พูดถึงเวลาทำงานของ FJ-500",
+      "requiresEvidence": []
+    },
+    {
+      "queryId": "battery",
+      "reportId": "sri-energy",
+      "text": "ศรีพลังงานผลิตแบตเตอรี่ให้ FJ-500 แต่รายงานนี้ไม่ได้บอกว่าชาร์จเต็มแล้วทำงานได้นานเท่าไร",
+      "requiresEvidence": [
+        {
+          "docId": "products",
+          "start": 517,
+          "end": 578,
+          "quote": "แบตเตอรี่ของ FJ-300 และ FJ-500 สั่งจากบริษัท ศรีพลังงาน จำกัด"
+        }
+      ]
+    },
+    {
+      "queryId": "error-code",
+      "reportId": "lidar-service",
+      "text": "E-42 คือเลเซอร์นำทางติดขัด หากขึ้นซ้ำให้ส่งเครื่องไปศูนย์ลาดพร้าว",
+      "requiresEvidence": [
+        {
+          "docId": "error-codes",
+          "start": 795,
+          "end": 818,
+          "quote": "E-42 เลเซอร์นำทางติดขัด"
+        },
+        {
+          "docId": "error-codes",
+          "start": 934,
+          "end": 982,
+          "quote": "หากยังขึ้น E-42 ซ้ำ ให้ส่งเครื่องไปศูนย์ลาดพร้าว"
+        }
+      ]
+    },
+    {
+      "queryId": "multi-hop",
+      "reportId": "fj700-supply-dock",
+      "text": "แบตเตอรี่ของ FJ-700 คือชุดแบตเตอรี่ 6,400 mAh ที่สั่งจากบริษัท วารีเซลล์ จำกัด ซึ่งมีฐานการผลิตในนิคมอุตสาหกรรมที่อำเภอปลวกแดง จังหวัดระยอง",
+      "requiresEvidence": [
+        {
+          "docId": "products",
+          "start": 583,
+          "end": 646,
+          "quote": "ชุดแบตเตอรี่ 6,400 mAh ของ FJ-700 สั่งจากบริษัท วารีเซลล์ จำกัด"
+        },
+        {
+          "docId": "suppliers",
+          "start": 281,
+          "end": 407,
+          "quote": "บริษัท วารีเซลล์ จำกัด: ผลิตเซลล์ลิเธียมไอออนและประกอบแพ็กความจุสูง ฐานการผลิตอยู่ในนิคมอุตสาหกรรมที่อำเภอปลวกแดง จังหวัดระยอง"
+        }
+      ]
+    },
+    {
+      "queryId": "multi-hop",
+      "reportId": "fj700-supply",
+      "text": "แบตเตอรี่ของ FJ-700 คือชุดแบตเตอรี่ 6,400 mAh ที่สั่งจากบริษัท วารีเซลล์ จำกัด ซึ่งมีฐานการผลิตในนิคมอุตสาหกรรมที่อำเภอปลวกแดง จังหวัดระยอง",
+      "requiresEvidence": [
+        {
+          "docId": "products",
+          "start": 583,
+          "end": 646,
+          "quote": "ชุดแบตเตอรี่ 6,400 mAh ของ FJ-700 สั่งจากบริษัท วารีเซลล์ จำกัด"
+        },
+        {
+          "docId": "suppliers",
+          "start": 281,
+          "end": 407,
+          "quote": "บริษัท วารีเซลล์ จำกัด: ผลิตเซลล์ลิเธียมไอออนและประกอบแพ็กความจุสูง ฐานการผลิตอยู่ในนิคมอุตสาหกรรมที่อำเภอปลวกแดง จังหวัดระยอง"
+        }
+      ]
+    },
+    {
+      "queryId": "multi-hop",
+      "reportId": "sri-energy",
+      "text": "ศรีพลังงานที่จังหวัดนครราชสีมาผลิตแบตเตอรี่ให้ FJ-300 และ FJ-500 รายงานนี้ไม่ได้พูดถึงแบตเตอรี่ของ FJ-700",
+      "requiresEvidence": [
+        {
+          "docId": "products",
+          "start": 517,
+          "end": 578,
+          "quote": "แบตเตอรี่ของ FJ-300 และ FJ-500 สั่งจากบริษัท ศรีพลังงาน จำกัด"
+        },
+        {
+          "docId": "suppliers",
+          "start": 156,
+          "end": 203,
+          "quote": "ฐานการผลิตอยู่ที่อำเภอปากช่อง จังหวัดนครราชสีมา"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "fj500-brush",
+      "text": "ticket 5 ใบ (1001, 1011, 1034, 1042, 1064) แจ้งว่าเส้นผม ขนสัตว์ หรือหนังยางพันแปรงหลักของ FJ-500 พบทุกเดือนตั้งแต่มกราคมถึงเมษายน",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-jan",
+          "start": 118,
+          "end": 143,
+          "quote": "พบผมยาวพันแปรงหลักแน่นมาก"
+        },
+        {
+          "docId": "tickets-jan",
+          "start": 469,
+          "end": 488,
+          "quote": "ขนแมวพันรอบแปรงหลัก"
+        },
+        {
+          "docId": "tickets-feb",
+          "start": 588,
+          "end": 633,
+          "quote": "หนังยางและเส้นผมพันแปรงหลักจนเครื่องหยุดทำงาน"
+        },
+        {
+          "docId": "tickets-mar",
+          "start": 88,
+          "end": 130,
+          "quote": "ผมยาวของสมาชิกในบ้านพันแปรงหลักเกือบทุกวัน"
+        },
+        {
+          "docId": "tickets-apr",
+          "start": 220,
+          "end": 249,
+          "quote": "ขนสุนัขพันแปรงหลักและแปรงข้าง"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "app-connection",
+      "text": "ticket 4 ใบ (1004, 1026, 1049, 1068) แจ้งว่าแอปเชื่อมต่อกับเครื่องไม่ได้ หรือเครื่องหลุดจาก Wi-Fi พบทุกเดือนตั้งแต่มกราคมถึงเมษายน",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-jan",
+          "start": 211,
+          "end": 237,
+          "quote": "เพิ่มเครื่องในแอปไม่สำเร็จ"
+        },
+        {
+          "docId": "tickets-feb",
+          "start": 294,
+          "end": 322,
+          "quote": "แอปแสดงว่าเครื่องออฟไลน์ตลอด"
+        },
+        {
+          "docId": "tickets-mar",
+          "start": 422,
+          "end": 442,
+          "quote": "เครื่องหลุดจาก Wi-Fi"
+        },
+        {
+          "docId": "tickets-apr",
+          "start": 359,
+          "end": 391,
+          "quote": "แอปแจ้งว่าเครื่องเชื่อมต่อไม่ได้"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "fj300-battery-bumper",
+      "text": "ticket 3 ใบ (1023, 1052, 1071) แจ้งว่าแบตเตอรี่ของ FJ-300 ใช้งานได้สั้นลง และอีก 1 ใบ (1007) แจ้งว่ากันชนหน้าแตกมาจากการขนส่ง",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-feb",
+          "start": 103,
+          "end": 147,
+          "quote": "ทำความสะอาดได้แค่ 40 นาทีจากเดิมเกือบชั่วโมง"
+        },
+        {
+          "docId": "tickets-mar",
+          "start": 540,
+          "end": 570,
+          "quote": "แบตเตอรี่อยู่ได้ไม่ถึง 30 นาที"
+        },
+        {
+          "docId": "tickets-apr",
+          "start": 509,
+          "end": 540,
+          "quote": "ใช้งานได้สั้นลงเหลือราว 35 นาที"
+        },
+        {
+          "docId": "tickets-jan",
+          "start": 370,
+          "end": 387,
+          "quote": "กันชนหน้ามีรอยแตก"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "fj300-battery",
+      "text": "ticket 3 ใบ (1023, 1052, 1071) แจ้งว่าแบตเตอรี่ของ FJ-300 ใช้งานได้สั้นลง พบในเดือนกุมภาพันธ์ มีนาคม และเมษายน",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-feb",
+          "start": 103,
+          "end": 147,
+          "quote": "ทำความสะอาดได้แค่ 40 นาทีจากเดิมเกือบชั่วโมง"
+        },
+        {
+          "docId": "tickets-mar",
+          "start": 540,
+          "end": 570,
+          "quote": "แบตเตอรี่อยู่ได้ไม่ถึง 30 นาที"
+        },
+        {
+          "docId": "tickets-apr",
+          "start": 509,
+          "end": 540,
+          "quote": "ใช้งานได้สั้นลงเหลือราว 35 นาที"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "fj700-supply-dock",
+      "text": "ticket 1 ใบ (1061) แจ้งว่าแท่นเทฝุ่นอัตโนมัติเสียงดัง และอีก 1 ใบ (1045) แจ้งว่าเครื่องหาแท่นชาร์จไม่เจอ",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-apr",
+          "start": 87,
+          "end": 124,
+          "quote": "แท่นเทฝุ่นอัตโนมัติส่งเสียงดังผิดปกติ"
+        },
+        {
+          "docId": "tickets-mar",
+          "start": 275,
+          "end": 315,
+          "quote": "เครื่องหาแท่นไม่เจอหลังย้ายแท่นไปอีกห้อง"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "fj700-supply",
+      "text": "ticket 1 ใบ (1061) แจ้งว่าแท่นเทฝุ่นอัตโนมัติเสียงดัง",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-apr",
+          "start": 87,
+          "end": 124,
+          "quote": "แท่นเทฝุ่นอัตโนมัติส่งเสียงดังผิดปกติ"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "dock",
+      "text": "ticket 1 ใบ (1045) แจ้งว่าเครื่องหาแท่นชาร์จไม่เจอหลังย้ายแท่น",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-mar",
+          "start": 275,
+          "end": 315,
+          "quote": "เครื่องหาแท่นไม่เจอหลังย้ายแท่นไปอีกห้อง"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "bumper",
+      "text": "ticket 1 ใบ (1007) แจ้งว่ากันชนหน้าแตกมาจากการขนส่ง",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-jan",
+          "start": 370,
+          "end": 387,
+          "quote": "กันชนหน้ามีรอยแตก"
+        }
+      ]
+    },
+    {
+      "queryId": "themes",
+      "reportId": "cliff-sensor",
+      "text": "ticket 1 ใบ (1030) แจ้งว่าเครื่องขึ้น E-45 ทุกครั้งที่วิ่งผ่านพรมสีดำ",
+      "requiresEvidence": [
+        {
+          "docId": "tickets-feb",
+          "start": 416,
+          "end": 456,
+          "quote": "ขึ้นรหัส E-45 ทุกครั้งที่วิ่งผ่านพรมสีดำ"
+        }
+      ]
+    }
+  ]
+}
