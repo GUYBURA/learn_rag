@@ -11,11 +11,15 @@ export function PromptScene({ payload, animate, speed }: SceneProps<'prompt'>) {
   const chunks = payload.parts.filter((p) => p.kind === 'chunk').length
   const web = payload.parts.filter((p) => p.kind === 'web').length
   const products = payload.parts.filter((p) => p.kind === 'product').length
+  const reports = payload.parts.filter((p) => p.kind === 'report').length
+  const relations = payload.parts.filter((p) => p.kind === 'relation').length
   const strips = payload.unit === 'strip'
   const count =
-    chunks + web + products === 0
+    chunks + web + products + reports + relations === 0
       ? 'ไม่มีข้อความใดผ่านเข้ามา LLM ได้แค่คำสั่งกับคำถาม'
       : [
+          reports > 0 ? `${reports} รายงาน community` : '',
+          relations > 0 ? count1(relations, 'relation') : '',
           chunks > 0 ? `${count1(chunks, strips ? 'strip' : 'chunk')}${strips ? ' จากเอกสาร' : ''}` : '',
           products > 0 ? `${products} แถวจากตารางสินค้า` : '',
           web > 0 ? (strips ? `${count1(web, 'strip')} จากเว็บ` : `${web} หน้าเว็บ`) : '',
@@ -102,7 +106,7 @@ export function PromptScene({ payload, animate, speed }: SceneProps<'prompt'>) {
                 key="question"
                 initial={fade ? { opacity: 0 } : false}
                 animate={{ opacity: 1 }}
-                transition={{ delay: secs(0.3 + chunks * 0.15), duration: secs(0.4) }}
+                transition={{ delay: secs(0.15 + i * 0.15), duration: secs(0.4) }}
                 className="border-t border-line pt-3"
               >
                 <p className="text-[16px] font-medium">

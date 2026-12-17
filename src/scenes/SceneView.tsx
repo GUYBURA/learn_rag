@@ -5,6 +5,7 @@ import { ChunkingScene } from './ChunkingScene'
 import { DocumentScene } from './DocumentScene'
 import { DocumentsScene } from './DocumentsScene'
 import { FusionScene } from './FusionScene'
+import { GraphBuildScene, GraphCommunitiesScene, GraphContextScene, GraphWalkScene, ReportMapScene, ReportReduceScene } from './GraphScenes'
 import { PromptScene } from './PromptScene'
 import { RankingScene } from './RankingScene'
 import { RewriteScene } from './RewriteScene'
@@ -58,5 +59,17 @@ export function SceneView({ payload, animate, speed = 1 }: Props) {
       return <ContextScene payload={payload} animate={animate} speed={speed} />
     case 'agent-judge':
       return <AgentJudgeScene payload={payload} animate={animate} speed={speed} />
+    case 'graph-build':
+      return <GraphBuildScene payload={payload} animate={animate} speed={speed} />
+    case 'graph-communities':
+      return <GraphCommunitiesScene payload={payload} animate={animate} speed={speed} />
+    case 'graph-walk':
+      return <GraphWalkScene payload={payload} animate={animate} speed={speed} />
+    case 'graph-context':
+      return <GraphContextScene payload={payload} animate={animate} speed={speed} />
+    case 'report-map':
+      return <ReportMapScene payload={payload} animate={animate} speed={speed} />
+    case 'report-reduce':
+      return <ReportReduceScene payload={payload} animate={animate} speed={speed} />
   }
 }

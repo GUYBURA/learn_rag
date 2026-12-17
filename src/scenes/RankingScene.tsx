@@ -6,16 +6,21 @@ import { chunkLayoutId, formatScore, useTempo, type SceneProps } from './motion'
 import { TermChip } from './TermChip'
 
 const TICK = 0.05
-const round2 = (n: number) => Math.round(n * 100) / 100
 
 // The axis spans the real scores, widened to the nearest 0.05. It starts at 0 only when the scores reach 0, and
-// the scene says so whenever it does not.
-export function scoreAxis(scores: readonly number[]): { lo: number; hi: number } {
+// the scene says so whenever it does not. Scores that all sit far below one tick (the reranker on a question no
+// report answers well tops out near 0.002) get a finer tick, 1, 2 or 5 of a power of ten, so the marks spread out.
+export function scoreAxis(scores: readonly number[]): { lo: number; hi: number; decimals: number; fine: boolean } {
   const min = Math.min(...scores)
   const max = Math.max(...scores)
-  const lo = round2(Math.floor(min / TICK) * TICK)
-  const hi = round2(Math.max(Math.ceil(max / TICK) * TICK, lo + TICK))
-  return { lo, hi }
+  const fine = max > 0 && max < TICK / 10
+  const power = 10 ** Math.floor(Math.log10(max))
+  const tick = fine ? ([1, 2, 5, 10].map((m) => m * power).find((s) => s >= max) ?? TICK) : TICK
+  const decimals = Math.max(2, -Math.floor(Math.log10(tick)))
+  const round = (n: number) => Math.round(n * 10 ** decimals) / 10 ** decimals
+  const lo = round(Math.floor(min / tick) * tick)
+  const hi = round(Math.max(Math.ceil(max / tick) * tick, lo + tick))
+  return { lo, hi, decimals, fine }
 }
 
 const COLORS = { ink: '#14213d', mute: '#5b6478', score: '#2347d9', dropLine: '#c3c9d4', dropDot: '#98a2b3', white: '#ffffff' }
@@ -36,8 +41,20 @@ const DESTINATION: Record<Cut['to'], { band: string; kept: string }> = {
   context: { band: 'ใต้เส้นนี้ไม่ได้เข้า context ของ agent', kept: 'เข้า context ของ agent' },
 }
 
+type Unit = NonNullable<PayloadOf<'ranking'>['unit']>
+// Graph RAG's rankings feed a step of their own, whatever their cut is called.
+const UNIT_DESTINATION: Partial<Record<Unit, { band: string; kept: string }>> = {
+  entity: { band: 'ใต้เส้นนี้ไม่ได้เป็นจุดเริ่มเดินกราฟ', kept: 'เป็นจุดเริ่มเดินกราฟ' },
+  report: { band: 'ใต้เส้นนี้ไม่ได้ไปรวมเป็นคำตอบ', kept: 'ไปรวมเป็นคำตอบ' },
+}
+const UNIT_BASIS: Partial<Record<Unit, string>> = {
+  entity: 'คะแนนคือ cosine ระหว่าง vector ของคำถามกับ vector ของแต่ละ entity คำนวณจาก vector เต็ม',
+  report:
+    'reranker อ่านคำถามคู่กับรายงานทีละคู่ คะแนนเป็นค่า 0 ถึง 1 คำนวณไว้ล่วงหน้า ใช้แทนคะแนนความสำคัญที่ LLM ให้ ตัดตามอันดับ ไม่ได้ตัดที่คะแนนตายตัว',
+}
+const PLURAL: Record<Unit, string> = { chunk: 'chunks', strip: 'strips', entity: 'entities', report: 'reports' }
+
 const cutRule = (cut: Cut) => `${cut.min ? `${cut.min.param} ${cut.min.value.toFixed(2)} และ ` : ''}${cut.param} = ${cut.k}`
-const cutBand = (cut: Cut) => `${cutRule(cut)}: ${DESTINATION[cut.to].band}`
 const isDropped = (cut: Cut | null, row: { score: number; rank: number }) => cut !== null && (row.rank > cut.k || (cut.min !== undefined && row.score < cut.min.value))
 function dropReason(cut: Cut, row: { score: number; rank: number }): string {
   return cut.min && row.score < cut.min.value
@@ -69,9 +86,11 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
   const { fade, move, secs } = useTempo(animate, speed)
   const { cut, reorder, lexical } = payload
   const floor = cut?.min // a score cut, drawn as a line on the axis, which is widened to hold it
-  const { lo, hi } = scoreAxis([...payload.rows.map((r) => r.score), ...(floor ? [floor.value] : [])])
+  const { lo, hi, decimals, fine } = scoreAxis([...payload.rows.map((r) => r.score), ...(floor ? [floor.value] : [])])
   const at = (score: number) => `${((score - lo) / (hi - lo)) * 100}%`
   const unit = payload.unit ?? 'chunk'
+  const destination = cut && (UNIT_DESTINATION[unit] ?? DESTINATION[cut.to])
+  const best = Math.max(...payload.rows.map((r) => r.score))
   const scoring = cut === null && reorder === undefined // bars grow only when the scores themselves are the news
   // The band sits above the first dropped row. Rows are best first, and a row is dropped for its rank or its score,
   // so every row after it is dropped too.
@@ -99,10 +118,11 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
       )}
       <p className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute">
         <TypeTag type="score">{payload.metric}</TypeTag>
-        <span>
-          แกนเริ่มที่ {lo.toFixed(2)}
-          {lo !== 0 ? ' ไม่ใช่ 0' : ''} และจบที่ {hi.toFixed(2)}
+        <span data-testid="axis">
+          แกนเริ่มที่ {lo.toFixed(decimals)}
+          {lo !== 0 ? ' ไม่ใช่ 0' : ''} และจบที่ {hi.toFixed(decimals)}
           {lo !== 0 ? ' ความยาวเส้นจึงไม่ได้เป็นสัดส่วนกับคะแนน ให้ดูอันดับเป็นหลัก' : ''}
+          {fine ? ` · คะแนนสูงสุดแค่ ${formatScore(best)} จากช่วง 0 ถึง 1 แกนนี้ขยายช่วงเล็ก ๆ ให้เห็นความต่าง ให้ดูอันดับเป็นหลัก` : ''}
         </span>
       </p>
       <div className="relative max-h-[34rem] overflow-y-auto border-t-[1.5px] border-ink" tabIndex={0} aria-label={`${unit} เรียงตามคะแนน`}>
@@ -112,13 +132,13 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
         >
           <span />
           <span className="relative flex justify-between">
-            <span>{lo.toFixed(2)}</span>
+            <span>{lo.toFixed(decimals)}</span>
             {floor && (
               <span className="absolute -translate-x-1/2 font-semibold text-accent" style={{ left: at(floor.value) }}>
                 {floor.value.toFixed(2)}
               </span>
             )}
-            <span>{hi.toFixed(2)}</span>
+            <span>{hi.toFixed(decimals)}</span>
           </span>
           <span />
         </div>
@@ -136,10 +156,11 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
                     className="flex justify-between gap-3 bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent"
                     data-testid="cut"
                   >
-                    <span>{cutBand(cut)}</span>
+                    <span>
+                      {cutRule(cut)}: {destination?.band}
+                    </span>
                     <span className="hidden sm:inline">
-                      ตัดทิ้ง {droppedCount} {unit}
-                      {droppedCount > 1 ? 's' : ''}
+                      ตัดทิ้ง {droppedCount} {droppedCount > 1 ? PLURAL[unit] : unit}
                     </span>
                   </motion.div>
                 )}
@@ -162,7 +183,16 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
                           <span className="sr-only">จากเว็บ </span>
                         </>
                       )}
-                      {row.docTitle} <span className="text-[12px] text-mute">{row.site ?? row.id}</span>
+                      {unit === 'entity' ? (
+                        // An entity row: its name, then its type
+                        <>
+                          {row.text} <span className="text-[12px] text-mute">{row.docTitle}</span>
+                        </>
+                      ) : (
+                        <>
+                          {row.docTitle} <span className="text-[12px] text-mute">{row.site ?? row.id}</span>
+                        </>
+                      )}
                       {row.before !== undefined && (
                         <span className="ml-1.5 text-[12px] text-mute" data-testid="before">
                           {row.before === row.rank ? `เดิม #${row.before}` : `เดิม #${row.before} ${row.before > row.rank ? '↑' : '↓'}`}
@@ -237,9 +267,9 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
       </div>
       <p className="mt-2 text-[13px] text-mute">
         <TypeIcon type="score" className="mr-1.5 inline align-[-1px]" />
-        {cut ? `จุดทึบ = ${DESTINATION[cut.to].kept} · จุดกลวง = ถูกตัดทิ้ง · ` : ''}
+        {destination ? `จุดทึบ = ${destination.kept} · จุดกลวง = ถูกตัดทิ้ง · ` : ''}
         {floor ? `เส้นสีน้ำเงินคือ ${floor.param} ${floor.value.toFixed(2)} · ` : ''}
-        {BASIS[payload.basis]}
+        {UNIT_BASIS[unit] ?? BASIS[payload.basis]}
       </p>
     </div>
   )

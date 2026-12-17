@@ -21,4 +21,5 @@ export function useTempo(animate: boolean, speed: number) {
 export const chunkLayoutId = (chunkId: string) => `chunk:${chunkId}`
 
 export const formatInt = (n: number) => n.toLocaleString('en-US')
-export const formatScore = (n: number) => n.toFixed(4)
+// Four decimals, or scientific notation for a score too small for them (7.9e-5), so it never reads as 0.0000.
+export const formatScore = (n: number) => (n !== 0 && Math.abs(n) < 0.0001 ? n.toExponential(1) : n.toFixed(4))
