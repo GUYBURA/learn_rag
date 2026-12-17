@@ -132,6 +132,14 @@ export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q,
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <Link
+                    to={{ pathname: '/rag/compare', search: `?q=${q}&a=${pipeline}` }}
+                    className="rounded-full border border-dashed border-[#c3c9d4] px-3 py-0.5 text-[14px] text-ink hover:bg-faint"
+                  >
+                    <span>เทียบ</span>
+                  </Link>
+                </li>
               </ul>
             </nav>
           </div>
