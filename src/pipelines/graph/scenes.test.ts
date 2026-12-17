@@ -17,7 +17,8 @@ function payload<K extends PayloadKind>(t: Trace, id: string): PayloadOf<K> {
 }
 
 describe('graph scenes', () => {
-  it('render every step of every graph trace, at rest and animating', () => {
+  // About 2s of rendering on its own, so the 5s default fails when the whole suite runs files in parallel.
+  it('render every step of every graph trace, at rest and animating', { timeout: 30_000 }, () => {
     for (const t of traces) for (const s of t.steps) for (const animate of [false, true]) expect(render(s.payload, animate)).not.toBe('')
   })
 
