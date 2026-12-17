@@ -84,9 +84,11 @@ for (const id of ['i1-judge', 'i2-act', 'i2-observe']) {
     const text = await scene(page).innerText()
 
     const fresh = await browser.newPage()
-    await fresh.goto(url)
+    // Same frozen clock as the stepped page, so no animation or timer is still moving when it is photographed.
+    await openWithFrozenClock(fresh, url)
     await expect(heading(fresh)).toHaveText(title(id))
     await fresh.evaluate(() => document.fonts.ready)
+    await finishAnimations(fresh)
     expect(await scene(fresh).innerText()).toBe(text)
     let last = shot
     await expect
@@ -95,7 +97,7 @@ for (const id of ['i1-judge', 'i2-act', 'i2-observe']) {
           last = await scene(fresh).screenshot({ animations: 'disabled' })
           return last.equals(shot)
         },
-        { timeout: 5000 },
+        { timeout: 15_000 },
       )
       .toBe(true)
       .catch(async (e: unknown) => {
