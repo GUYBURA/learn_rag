@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import answersJson from '../src/data/source/answers.json' with { type: 'json' }
+import { finishAnimations, openWithFrozenClock } from './clock'
 
 const TITLES: Record<string, string> = {
   think: 'คิดและเลือก tool',
@@ -32,13 +33,6 @@ const answerText = (id: string) => {
 const flowmap = (page: Page) => page.getByRole('navigation', { name: 'ขั้นตอนของ pipeline' })
 const round = (page: Page, n: number) => flowmap(page).getByRole('button', { name: new RegExp(`^รอบ ${n}`) })
 const iterations = (page: Page) => page.getByRole('slider', { name: 'max iterations' })
-
-async function openWithFrozenClock(page: Page, url: string): Promise<void> {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-  await page.goto(url)
-  await ready(page)
-  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
-}
 
 test('opens paused on the first step, with the default max iterations in the URL and the loop drawn', async ({ page }) => {
   await page.goto('/rag/agentic')
@@ -81,19 +75,11 @@ test('multi-hop plays both rounds to the end in order, pauses there, then steps 
 
 for (const id of ['i1-judge', 'i2-act', 'i2-observe']) {
   test(`a mid-trace URL shows the same picture as stepping there: ${id}`, async ({ page, browser }, testInfo) => {
-    await page.goto('/rag/agentic?q=multi-hop')
-    await ready(page)
+    await openWithFrozenClock(page, '/rag/agentic?q=multi-hop')
     for (let i = 0; i < TWO.ids.indexOf(id); i++) await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(title(id))
-    // Let the forward animation finish: wait, then until two screenshots half a second apart agree.
-    await page.waitForTimeout(3000)
-    let shot = await scene(page).screenshot({ animations: 'disabled' })
-    for (let settled = false; !settled; ) {
-      await page.waitForTimeout(500)
-      const next = await scene(page).screenshot({ animations: 'disabled' })
-      settled = next.equals(shot)
-      shot = next
-    }
+    await finishAnimations(page)
+    const shot = await scene(page).screenshot({ animations: 'disabled' })
     const url = page.url()
     const text = await scene(page).innerText()
 

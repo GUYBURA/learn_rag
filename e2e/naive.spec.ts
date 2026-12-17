@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import answersJson from '../src/data/source/answers.json' with { type: 'json' }
+import { finishAnimations, openWithFrozenClock } from './clock'
 
 const TITLES = [
   'โหลดเอกสาร',
@@ -24,13 +25,6 @@ const answerText = (id: string) => {
   return answer.text
 }
 const choose = (page: Page, label: string) => page.locator('label', { hasText: label }).click()
-
-async function openWithFrozenClock(page: Page, url: string): Promise<void> {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-  await page.goto(url)
-  await ready(page)
-  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
-}
 
 test('the home page opens Naive, paused on the first step, with the full state in the URL', async ({ page }) => {
   await page.goto('/')
@@ -71,11 +65,10 @@ test('plays to the end in order, pauses there, then steps back', async ({ page }
 })
 
 test('a mid-trace URL shows the same picture as stepping there', async ({ page, browser }) => {
-  await page.goto('/rag/naive?q=multi-hop&chunkSize=M&topK=3')
-  await ready(page)
+  await openWithFrozenClock(page, '/rag/naive?q=multi-hop&chunkSize=M&topK=3')
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight')
   await expect(heading(page)).toHaveText(`7. ${TITLES[6]}`)
-  await page.waitForTimeout(3000) // let the forward animation finish
+  await finishAnimations(page)
   const url = page.url()
   const text = await scene(page).innerText()
   const shot = await scene(page).screenshot({ animations: 'disabled' })

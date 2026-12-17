@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import answersJson from '../src/data/source/answers.json' with { type: 'json' }
+import { finishAnimations, openWithFrozenClock } from './clock'
 
 const TITLES: Record<string, string> = {
   embed: 'ดัชนี vector',
@@ -37,13 +38,6 @@ const answerText = (id: string) => {
 const flowmap = (page: Page) => page.getByRole('navigation', { name: 'ขั้นตอนของ pipeline' })
 const slider = (page: Page, name: 'lower' | 'upper') => page.getByRole('slider', { name, exact: true })
 const title = (path: readonly string[], id: string) => `${path.indexOf(id) + 1}. ${TITLES[id]}`
-
-async function openWithFrozenClock(page: Page, url: string): Promise<void> {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-  await page.goto(url)
-  await ready(page)
-  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
-}
 
 test('opens paused on the first step, with the default thresholds in the URL and the evaluator named', async ({ page }) => {
   await page.goto('/rag/corrective')
@@ -83,11 +77,10 @@ test('plays the Incorrect path to the end in order, pauses there, then steps bac
 
 for (const id of ['decide', 'filter-strips', 'filter-web']) {
   test(`a mid-trace URL shows the same picture as stepping there: ${id}`, async ({ page, browser }) => {
-    await page.goto('/rag/corrective?q=error-code')
-    await ready(page)
+    await openWithFrozenClock(page, '/rag/corrective?q=error-code')
     for (let i = 0; i < PATH.ambiguous.indexOf(id); i++) await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(title(PATH.ambiguous, id))
-    await page.waitForTimeout(4000) // let the forward animation finish
+    await finishAnimations(page)
     const url = page.url()
     const text = await scene(page).innerText()
     const shot = await scene(page).screenshot({ animations: 'disabled' })

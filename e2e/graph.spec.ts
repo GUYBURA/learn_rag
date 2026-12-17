@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import answersJson from '../src/data/source/answers.json' with { type: 'json' }
+import { finishAnimations, openWithFrozenClock } from './clock'
 
 const INDEXING: [string, string][] = [
   ['chunks', 'ตัดเป็น chunk'],
@@ -35,7 +36,7 @@ const title = (mode: 'local' | 'global', id: string) => {
 const scene = (page: Page) => page.getByTestId('scene')
 const heading = (page: Page) => page.locator('#scene-heading')
 const param = (page: Page, key: string) => new URL(page.url()).searchParams.get(key)
-const ready = (page: Page) => expect.poll(() => param(page, 'step'), { timeout: 20_000 }).not.toBeNull()
+const ready = (page: Page) => expect.poll(() => param(page, 'step')).not.toBeNull()
 const answerText = (id: string) => {
   const answer = answersJson.answers.find((a) => a.id === id)
   if (!answer) throw new Error(`no answer ${id}`)
@@ -72,13 +73,11 @@ for (const [mode, id] of [
   ['global', 'reduce'],
 ] as const) {
   test(`a mid-trace URL shows the same picture as stepping there: ${mode} ${id}`, async ({ page, browser }) => {
-    test.setTimeout(90_000)
-    await page.goto(`/rag/graph?q=multi-hop&mode=${mode}`)
-    await ready(page)
+    await openWithFrozenClock(page, `/rag/graph?q=multi-hop&mode=${mode}`)
     const index = PATHS[mode].findIndex(([s]) => s === id)
     for (let i = 0; i < index; i++) await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(title(mode, id))
-    await page.waitForTimeout(3000) // let the forward animation finish
+    await finishAnimations(page)
     const text = await scene(page).innerText()
 
     const fresh = await browser.newPage()

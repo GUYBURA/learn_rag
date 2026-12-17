@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openWithFrozenClock } from './clock'
 
 // The first steps of Naive and their 1x durations (src/pipelines/naive/index.ts).
 const STEPS = [
@@ -10,15 +11,6 @@ const STEPS = [
 
 const heading = (page: Page) => page.locator('#scene-heading')
 const stepParam = (page: Page) => new URL(page.url()).searchParams.get('step')
-// The URL param is written by an effect that runs after Transport's key listener is attached.
-const ready = (page: Page) => expect.poll(() => stepParam(page)).not.toBeNull()
-// Fake timers that move only when the test calls runFor (install() alone lets time keep flowing).
-async function openWithFrozenClock(page: Page, url: string): Promise<void> {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-  await page.goto(url)
-  await ready(page)
-  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
-}
 
 test('2x speed halves the time per step', async ({ page }) => {
   await openWithFrozenClock(page, '/rag/naive')

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import answersJson from '../src/data/source/answers.json' with { type: 'json' }
+import { finishAnimations, openWithFrozenClock } from './clock'
 
 const TITLES = [
   'สร้างดัชนี BM25',
@@ -26,13 +27,6 @@ const answerText = (id: string) => {
 }
 const choose = (page: Page, label: string) => page.getByRole('group', { name: 'ปรับค่า' }).locator('label', { hasText: label }).click()
 const flowmap = (page: Page) => page.getByRole('navigation', { name: 'ขั้นตอนของ pipeline' })
-
-async function openWithFrozenClock(page: Page, url: string): Promise<void> {
-  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
-  await page.goto(url)
-  await ready(page)
-  await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
-}
 
 test('opens paused on the first step, with every param in the URL and rerank off', async ({ page }) => {
   await page.goto('/rag/hybrid')
@@ -74,12 +68,11 @@ for (const [start, steps] of [
   ['/rag/hybrid?q=error-code&rerank=on', 5], // the in-place rerank
 ] as const) {
   test(`a mid-trace URL shows the same picture as stepping there: ${STEP_IDS[steps]}`, async ({ page, browser }) => {
-    await page.goto(start)
-    await ready(page)
+    await openWithFrozenClock(page, start)
     for (let i = 0; i < steps; i++) await page.keyboard.press('ArrowRight')
     const title = `${steps + 1}. ${TITLES[steps]}`
     await expect(heading(page)).toHaveText(title)
-    await page.waitForTimeout(4000) // let the forward animation finish
+    await finishAnimations(page)
     const url = page.url()
     const text = await scene(page).innerText()
     const shot = await scene(page).screenshot({ animations: 'disabled' })
