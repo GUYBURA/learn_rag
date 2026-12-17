@@ -9,7 +9,7 @@ const TICK = 0.05
 
 // The axis spans the real scores, widened to the nearest 0.05. It starts at 0 only when the scores reach 0, and
 // the scene says so whenever it does not. Scores that all sit far below one tick (the reranker on a question no
-// report answers well tops out near 0.002) get a finer tick, 1, 2 or 5 of a power of ten, so the marks spread out.
+// report answers well tops out near 0.005) get a finer tick, 1, 2 or 5 of a power of ten, so the marks spread out.
 export function scoreAxis(scores: readonly number[]): { lo: number; hi: number; decimals: number; fine: boolean } {
   const min = Math.min(...scores)
   const max = Math.max(...scores)

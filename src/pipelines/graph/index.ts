@@ -30,7 +30,7 @@ export const MATCH_K = 5 // entities local search starts from
 export const CONTEXT_CHARS = 2400
 export const CONTEXT_SHARES = { report: 0.25, relation: 0.25, source: 0.5 } as const
 // Partial answers that reach the reduce. The reranker's scores differ by orders of magnitude between questions
-// (themes tops out near 0.002), so the filter keeps the best few rather than cutting at a fixed score.
+// (themes tops out near 0.005), so the filter keeps the best few rather than cutting at a fixed score.
 export const REDUCE_REPORTS = 3
 // A report's partial answer when it holds nothing toward the question, as GraphRAG's map step says.
 export const NO_PARTIAL = 'รายงานนี้ไม่มีข้อมูลที่ตอบคำถามนี้'

@@ -1,4 +1,4 @@
-"""locate-evidence: fill start/end of every span in questions.json and answers.json from its quote.
+"""locate-evidence: fill start/end of every span in questions.json, answers.json and graph.json from its quote.
 
 Authors write the quote; this tool computes the offsets. A quote must occur exactly once in its document.
 """
@@ -18,11 +18,11 @@ def locate(text: str, quote: str) -> int:
     return first
 
 
-# file name -> (list key, span keys inside each item); a key holds a list of spans or one span
+# file name -> [(list key, span keys inside each item)]; a key holds a list of spans or one span
 SPAN_FILES = {
-    "questions.json": ("questions", ("gold", "decoy")),
-    "answers.json": ("answers", ("requiresEvidence",)),
-    "graph.json": ("relations", ("evidence",)),
+    "questions.json": [("questions", ("gold", "decoy"))],
+    "answers.json": [("answers", ("requiresEvidence",))],
+    "graph.json": [("relations", ("evidence",)), ("partials", ("requiresEvidence",))],
 }
 
 
@@ -30,14 +30,15 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     corpus = load_documents()
     docs = {d.id: d.text for d in corpus} | {p.id: p.text for p in load_web(corpus)[0]}  # answers may quote the web
-    for name, (list_key, span_keys) in SPAN_FILES.items():
+    for name, lists in SPAN_FILES.items():
         path = SOURCE_DIR / name
         raw = json.loads(path.read_text(encoding="utf-8"))
-        for item in raw[list_key]:
-            values = [item[key] for key in span_keys if key in item]
-            for span in (s for v in values for s in ([v] if isinstance(v, dict) else v)):
-                start = locate(docs[span["docId"]], span["quote"])
-                span["start"] = start
-                span["end"] = start + len(span["quote"])
+        for list_key, span_keys in lists:
+            for item in raw[list_key]:
+                values = [item[key] for key in span_keys if key in item]
+                for span in (s for v in values for s in ([v] if isinstance(v, dict) else v)):
+                    start = locate(docs[span["docId"]], span["quote"])
+                    span["start"] = start
+                    span["end"] = start + len(span["quote"])
         path.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"updated offsets in {path}")

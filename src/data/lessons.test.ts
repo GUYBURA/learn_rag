@@ -482,6 +482,7 @@ describe('scripted answers stay honest at every setting', () => {
   // themes-one-ticket once showed for Naive S top-6 to top-8 with two tickets in the prompt.
   const sees: Record<string, (spans: readonly Span[]) => boolean> = {
     'themes-one-ticket': (spans) => spans.length === 1,
+    'themes-one-ticket-january': (spans) => spans.length === 1,
     'themes-two-tickets': (spans) => spans.length === 2,
     'themes-one-month': (spans) => new Set(spans.map((s) => s.docId)).size === 1,
     'themes-january': (spans) => spans.every((s) => s.docId === 'tickets-jan'),

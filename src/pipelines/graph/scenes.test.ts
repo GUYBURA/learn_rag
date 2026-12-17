@@ -55,7 +55,7 @@ describe('graph scenes', () => {
     const t = graph.run('themes', { mode: 'global', level: 0 }, fixtures)
     const p = payload<'ranking'>(t, 'filter')
     const axis = scoreAxis(p.rows.map((r) => r.score))
-    expect(axis).toEqual({ lo: 0, hi: 0.002, decimals: 3, fine: true })
+    expect(axis).toEqual({ lo: 0, hi: 0.005, decimals: 3, fine: true })
     expect(text(render(p))).toContain('แกนนี้ขยายช่วงเล็ก')
     // ordinary scores keep the 0.05 grid
     expect(scoreAxis([0.79, 0.842])).toEqual({ lo: 0.75, hi: 0.85, decimals: 2, fine: false })

@@ -64,7 +64,7 @@ export const correctiveContent: Record<CorrectiveStepId, Explanation> = {
   }),
   split: explanation({
     title: 'ตัด chunk เป็น strip',
-    what: 'ตัด chunk ที่ค้นมาทุกชิ้นเป็นท่อนย่อยเรียกว่า strip หนึ่ง strip คือหนึ่งบรรทัดของเอกสาร เช่น รหัสหนึ่งรหัส หรือตั๋วหนึ่งใบ',
+    what: 'ตัด chunk ที่ค้นมาทุกชิ้นเป็นท่อนย่อยเรียกว่า strip หนึ่ง strip คือหนึ่งบรรทัดของเอกสาร เช่น รหัสหนึ่งรหัส หรือ ticket หนึ่งใบ',
     why: 'chunk หนึ่งชิ้นมักมีทั้งส่วนที่ตอบคำถามและส่วนที่ไม่เกี่ยว ตัดให้เล็กลงก่อนจึงเก็บเฉพาะส่วนที่ต้องใช้ได้ งานวิจัยเรียกขั้นนี้ว่า decompose',
     io: (p) => {
       const s = kind(p, 'strips')
