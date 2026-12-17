@@ -43,7 +43,7 @@ export const correctiveContent: Record<CorrectiveStepId, Explanation> = {
   evaluate: explanation({
     title: 'evaluator ให้คะแนน',
     what: 'evaluator อ่านคำถามคู่กับ chunk ที่ค้นมาทีละคู่ แล้วให้คะแนนว่าเกี่ยวกับคำถามแค่ไหน งานวิจัยใช้ T5-large ที่ฝึกมาเพื่องานนี้ เว็บนี้ใช้ reranker แทน',
-    why: 'cosine บอกได้แค่ว่าชิ้นไหนใกล้ที่สุด ไม่ได้บอกว่าใกล้พอหรือยัง คะแนนจาก evaluator นำไปเทียบกับเกณฑ์ได้ อันดับเดิมคืออันดับจาก cosine',
+    why: 'cosine บอกได้แค่ว่าชิ้นไหนใกล้ที่สุด ไม่ได้บอกว่าใกล้พอหรือยัง คะแนนจาก evaluator นำไปเทียบกับเกณฑ์ได้ ป้าย เดิม # ในภาพคืออันดับจาก cosine',
     io: (p) => {
       const r = kind(p, 'ranking')
       const scores = r.rows.map((row) => row.score)
@@ -79,13 +79,13 @@ export const correctiveContent: Record<CorrectiveStepId, Explanation> = {
   }),
   'filter-strips': explanation({
     title: 'กรอง strip',
-    what: `เก็บ strip ที่คะแนนไม่ต่ำกว่าเกณฑ์กรอง ${min} ไม่เกิน ${STRIP_FILTER.topK} ท่อน แล้วต่อกันตามลำดับเดิมในเอกสาร ที่เหลือถูกทิ้ง`,
+    what: `เก็บ strip ที่คะแนนไม่ต่ำกว่าเกณฑ์กรอง ${min} ไม่เกิน ${STRIP_FILTER.topK} strip แล้วต่อกันตามลำดับเดิมในเอกสาร ที่เหลือถูกทิ้ง`,
     why: 'งานวิจัยเรียกขั้นนี้ว่า filter และ recompose ผลที่ได้เรียกว่า internal knowledge ข้อความสั้นที่เหลือแต่ส่วนที่เกี่ยว เกณฑ์กรองตั้งจากคะแนนจริงของคลังนี้',
     io: (p) => filtered(kind(p, 'ranking'), 'strips'),
   }),
   rewrite: explanation({
     title: 'เขียนคำถามใหม่เพื่อค้นเว็บ',
-    what: 'LLM เขียนคำถามใหม่เป็นคำค้นสั้น ๆ ไม่เกินสามคำให้ search engine คำค้นนี้เขียนเตรียมไว้ ไม่ได้เรียก LLM จริง แต่นับเป็นการเรียก LLM หนึ่งครั้ง',
+    what: 'LLM เขียนคำถามใหม่เป็นคำค้นสั้น ๆ ไม่เกินสามคำสำคัญให้ search engine คำค้นนี้เขียนเตรียมไว้ ไม่ได้เรียก LLM จริง แต่นับเป็นการเรียก LLM หนึ่งครั้ง',
     why: 'เมื่อข้อมูลในคลังไม่พอ CRAG ไปหาจากเว็บ search engine หาจากคำสำคัญได้ดีกว่าประโยคคำถามยาว ๆ',
     io: (p) => {
       const r = kind(p, 'rewrite')
@@ -109,7 +109,7 @@ export const correctiveContent: Record<CorrectiveStepId, Explanation> = {
   }),
   'filter-web': explanation({
     title: 'กรองย่อหน้าจากเว็บ',
-    what: `เก็บย่อหน้าที่คะแนนไม่ต่ำกว่า ${min} ไม่เกิน ${STRIP_FILTER.topK} ท่อน ด้วยเกณฑ์เดียวกับ strip จากคลัง ผลที่ได้เรียกว่า external knowledge`,
+    what: `เก็บย่อหน้าที่คะแนนไม่ต่ำกว่า ${min} ไม่เกิน ${STRIP_FILTER.topK} strip ด้วยเกณฑ์เดียวกับ strip จากคลัง ผลที่ได้เรียกว่า external knowledge`,
     why: 'ย่อหน้าที่ไม่ตอบคำถามจะไม่ถึง LLM แม้มาจากผลค้นอันดับต้น ถ้าไม่มีย่อหน้าไหนผ่าน ทางเว็บก็ไม่ได้อะไรกลับมาเลย',
     io: (p) => filtered(kind(p, 'ranking'), 'ย่อหน้า'),
   }),
@@ -121,13 +121,13 @@ export const correctiveContent: Record<CorrectiveStepId, Explanation> = {
       const pr = kind(p, 'prompt')
       const ours = pr.parts.filter((part) => part.kind === 'chunk').length
       const web = pr.parts.filter((part) => part.kind === 'web').length
-      return { input: `${ours} strips จากคลัง และ ${web} จากเว็บ`, output: `prompt ยาว ${int(pr.chars)} ตัวอักษร` }
+      return { input: `strip จากคลัง ${ours} ท่อน และจากเว็บ ${web} ท่อน`, output: `prompt ยาว ${int(pr.chars)} ตัวอักษร` }
     },
   }),
   generate: explanation({
     title: 'LLM สร้างคำตอบ',
     what: naiveContent.generate.what,
-    why: 'ดูจำนวนครั้งที่เรียก LLM ด้วย ทางที่ค้นเว็บต้องเรียกเพิ่มเพื่อเขียนคำค้น ส่วน evaluator เป็นโมเดลขนาดเล็กที่ไม่นับเป็น LLM กดปุ่ม Naive ด้านบนเพื่อเทียบคำตอบ',
+    why: 'ดูจำนวนครั้งที่เรียก LLM ด้วย ทางที่ค้นเว็บต้องเรียกเพิ่มเพื่อเขียนคำค้น ส่วน evaluator เป็นโมเดลขนาดเล็กที่ไม่นับเป็น LLM กดปุ่ม เทียบ ด้านบนเพื่อวางคำตอบคู่กับ pipeline อื่น เช่น Naive',
     io: naiveContent.generate.io,
   }),
 }

@@ -24,7 +24,7 @@ export const naiveContent: Record<NaiveStepId, Explanation> = {
     io: (p) => {
       const c = kind(p, 'chunking')
       return {
-        input: `${c.doc.title} ${int(c.doc.text.length)} ตัวอักษร`,
+        input: `${c.doc.title} (${int(c.doc.text.length)} ตัวอักษร)`,
         output: `${c.chunks.length} chunks (ทั้งคลัง ${c.totalChunks} chunks ขนาด ${c.chunkSize})`,
       }
     },

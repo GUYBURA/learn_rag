@@ -13,7 +13,7 @@ const PATHS: Record<'local' | 'global', [string, string][]> = {
   local: [
     ...INDEXING,
     ['match', 'หา entity ที่ใกล้คำถาม'],
-    ['expand', 'ขยายไปรอบ entity'],
+    ['expand', 'ขยายจาก entity ตั้งต้น'],
     ['context', 'จัด context ตามงบ'],
     ['prompt', 'ประกอบ prompt'],
     ['generate', 'LLM สร้างคำตอบ'],
@@ -21,7 +21,7 @@ const PATHS: Record<'local' | 'global', [string, string][]> = {
   global: [
     ...INDEXING,
     ['map', 'map: ทุก report ตอบคำถาม'],
-    ['filter', 'เรียงตามความสำคัญ'],
+    ['filter', 'เรียงและคัดตามความสำคัญ'],
     ['reduce', 'reduce: รวมคำตอบย่อย'],
     ['generate', 'LLM สร้างคำตอบ'],
   ],

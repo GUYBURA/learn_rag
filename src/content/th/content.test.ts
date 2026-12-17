@@ -10,7 +10,7 @@ import { agenticContent } from './agentic'
 import { correctiveContent } from './corrective'
 import { countWords } from './explain'
 import { GLOSSARY, glossSegments, type TermId } from './glossary'
-import { graphContent } from './graph'
+import { graphContent, graphGlobalContent } from './graph'
 import { hybridContent } from './hybrid'
 import { naiveContent } from './naive'
 import { QUESTION_LABELS } from './questions'
@@ -96,8 +96,10 @@ describe('Thai explanations', () => {
   })
 
   it.each(GRAPH_IDS)('graph %s: what and why stay within 80 words', (id) => {
-    const { what, why } = graphContent[id]
-    expect(countWords(`${what} ${why}`)).toBeLessThanOrEqual(80)
+    for (const content of [graphContent, graphGlobalContent]) {
+      const { what, why } = content[id]
+      expect(countWords(`${what} ${why}`)).toBeLessThanOrEqual(80)
+    }
   })
 
   it('reads input and output from every real Graph step payload, in both modes at both levels', () => {
@@ -105,7 +107,7 @@ describe('Thai explanations', () => {
       for (const mode of MODES) {
         for (const level of LEVELS) {
           for (const step of graph.run(q, { mode, level }, fixtures).steps) {
-            const io = graphContent[step.id as keyof typeof graphContent].io(step.payload)
+            const io = (mode === 'global' ? graphGlobalContent : graphContent)[step.id as keyof typeof graphContent].io(step.payload)
             expect(io.input.length).toBeGreaterThan(0)
             expect(io.output.length).toBeGreaterThan(0)
           }

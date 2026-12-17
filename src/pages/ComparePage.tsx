@@ -103,7 +103,7 @@ export function ComparePage() {
         <p className="max-w-[56rem] text-[20px] leading-[1.6] font-medium" data-testid="question">
           {fixtures.questions.get(q as never)?.text}
         </p>
-        <p className="text-[14px] text-mute">แต่ละฝั่งใช้ค่าเริ่มต้นของ pipeline นั้น (Naive: chunk M, top-k 2) ปรับค่าได้ในหน้าของแต่ละ pipeline</p>
+        <p className="text-[14px] text-mute">แต่ละฝั่งใช้ค่าเริ่มต้นของ pipeline นั้น (Naive: chunk {naive.defaultParams.chunkSize}, top-k {naive.defaultParams.topK}) ปรับค่าได้ในหน้าของแต่ละ pipeline</p>
       </header>
       <div className="grid gap-8 lg:grid-cols-2">
         <Side id={a} q={q} side="a" onPick={(id) => update({ a: id })} />

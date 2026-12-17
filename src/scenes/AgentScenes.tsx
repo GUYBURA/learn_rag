@@ -86,7 +86,7 @@ export function ProductTableScene({ payload, animate, speed }: SceneProps<'produ
     <div>
       <p className="mb-2 flex flex-wrap items-center gap-x-3 text-[13px] text-mute">
         <TypeTag type="external">ตารางสินค้า</TypeTag>
-        <span>{payload.rows.length} แถว · ตารางนี้เขียนเตรียมไว้ ทุกแถวคัดมาจากเอกสารข้อมูลรุ่นสินค้า</span>
+        <span>{payload.rows.length} แถว · ทุกแถวคัดมาจากเอกสารข้อมูลรุ่นสินค้า ส่วนการเลือกแถวเขียนเตรียมไว้</span>
       </p>
       <table className="w-full border-collapse text-left text-[15px]">
         <thead>

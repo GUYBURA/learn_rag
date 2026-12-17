@@ -10,7 +10,7 @@ export const hybridContent: Record<HybridStepId, Explanation> = {
   tokenize: explanation({
     title: 'สร้างดัชนี BM25',
     what: 'นำ chunk ขนาด M ชุดเดียวกับ Naive มาตัดเป็นคำ แล้วจดว่าแต่ละคำอยู่ใน chunk ไหน ภาษาไทยไม่เว้นวรรคระหว่างคำ จึงตัดคำไว้ล่วงหน้าด้วย PyThaiNLP',
-    why: 'BM25 หา chunk จากคำที่ตรงกับคำถาม จึงต้องรู้ว่าคำไหนอยู่ที่ใด รหัสอย่าง E-42 ต้องกันไว้เป็นคำเดียว ถ้าไม่กัน newmm จะตัดเป็น e- กับ 42 แยกกัน',
+    why: 'BM25 หา chunk จากคำที่ตรงกับคำถาม จึงต้องรู้ว่าคำไหนอยู่ที่ใด รหัสอย่าง E-42 ต้องกันไว้เป็นคำเดียว ถ้าไม่กัน newmm จะตัดเป็น E- กับ 42 แยกกัน',
     io: (p) => {
       const t = kind(p, 'tokens')
       return {
@@ -95,7 +95,7 @@ export const hybridContent: Record<HybridStepId, Explanation> = {
   generate: explanation({
     title: 'LLM สร้างคำตอบ',
     what: naiveContent.generate.what,
-    why: 'ขั้นนี้คือจุดที่เห็นผลของการค้นสองทาง กดปุ่ม Naive ด้านบนเพื่อเทียบคำตอบของคำถามเดียวกัน คำถามและขั้นจะคงไว้',
+    why: 'ขั้นนี้คือจุดที่เห็นผลของการค้นสองทาง กดปุ่ม เทียบ ด้านบนเพื่อวางคำตอบคู่กับ pipeline อื่น เช่น Naive ในคำถามเดียวกัน',
     io: naiveContent.generate.io,
   }),
 }

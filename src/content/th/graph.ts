@@ -19,7 +19,7 @@ export const graphContent: Record<GraphStepId, Explanation> = {
     io: (p) => {
       const c = kind(p, 'chunking')
       return {
-        input: `${c.doc.title} ${int(c.doc.text.length)} ตัวอักษร`,
+        input: `${c.doc.title} (${int(c.doc.text.length)} ตัวอักษร)`,
         output: `${c.chunks.length} chunks (ทั้งคลัง ${c.totalChunks} chunks จาก ${c.totalDocs} เอกสาร)`,
       }
     },
@@ -85,7 +85,7 @@ export const graphContent: Record<GraphStepId, Explanation> = {
     },
   }),
   expand: explanation({
-    title: 'ขยายไปรอบ entity',
+    title: 'ขยายจาก entity ตั้งต้น',
     what: 'จาก entity ตั้งต้น เก็บ relation ที่แตะมัน community ที่มีมันอยู่ และ chunk ที่ relation เหล่านั้นถูกสกัดมา ชิ้นที่แตะ entity ตั้งต้นหลายตัวขึ้นก่อน',
     why: 'การเดินไปแค่หนึ่งทอดก็ตอบคำถามที่ต้องต่อสองเอกสารได้ เพราะ report ของ community ต่อข้อมูลข้ามเอกสารไว้แล้วตอน indexing ไม่ต้องเดินต่อหลายทอดตอนถาม',
     io: (p) => {
@@ -99,7 +99,7 @@ export const graphContent: Record<GraphStepId, Explanation> = {
   context: explanation({
     title: 'จัด context ตามงบ',
     what: `แบ่งงบ ${int(CONTEXT_CHARS)} ตัวอักษรเป็นสามส่วน report ${share('report')} relation ${share('relation')} chunk ต้นทาง ${share('source')} แต่ละส่วนใส่ตามลำดับ ชิ้นแรกที่ล้นงบและทุกชิ้นหลังจากนั้นถูกทิ้ง`,
-    why: 'LLM อ่านได้จำกัด GraphRAG จึงกันที่ให้ข้อมูลแต่ละชนิด ของที่ไม่ได้เข้า context LLM ไม่เห็น คำถามภาพรวมใน local search จึงได้แค่ report ที่ได้ที่ก่อน',
+    why: 'LLM อ่านได้จำกัด GraphRAG จึงกันที่ให้ข้อมูลแต่ละชนิด ของที่ไม่ได้เข้า context LLM ไม่เห็น คำถามภาพรวมใน local search จึงได้เห็นแค่ report ฉบับแรก ๆ ที่ใส่ทันงบ',
     io: (p) => {
       const c = kind(p, 'graph-context')
       const names = { report: 'reports', relation: 'relations', source: 'chunks' }
@@ -138,8 +138,8 @@ export const graphContent: Record<GraphStepId, Explanation> = {
     },
   }),
   filter: explanation({
-    title: 'เรียงตามความสำคัญ',
-    what: `ตัดคำตอบย่อยที่ไม่มีข้อมูลออกก่อน แบบที่ GraphRAG ตัดคำตอบคะแนน 0 แล้วเรียงที่เหลือตามคะแนน reranker เก็บ ${REDUCE_REPORTS} ฉบับบนสุดไว้ reduce`,
+    title: 'เรียงและคัดตามความสำคัญ',
+    what: `ตัดคำตอบย่อยที่ไม่มีข้อมูลก่อน แบบที่ GraphRAG ตัดคำตอบคะแนน 0 แล้วเรียงตามคะแนน reranker ของ report ต้นทาง เก็บ ${REDUCE_REPORTS} ฉบับบนสุดไว้ reduce`,
     why: 'reranker ถูกฝึกให้ดูว่าข้อความตอบคำถามตรง ๆ หรือไม่ report ที่สรุปเรื่องเดียวไม่ได้ตอบคำถามภาพรวมตรง ๆ คะแนนจึงอาจเล็กมาก และต่างกันหลายร้อยเท่าระหว่างคำถาม จึงเก็บตามอันดับแทนการตัดที่คะแนนคงที่',
     io: (p) => {
       const r = kind(p, 'ranking')
@@ -176,5 +176,16 @@ export const graphContent: Record<GraphStepId, Explanation> = {
         output: `เรียก LLM ${a.llmCalls} ครั้ง${baseline} · หลักฐานครบ ${a.gold.filter((g) => g.inContext).length} จาก ${a.gold.length}`,
       }
     },
+  }),
+}
+
+// Global search has no prompt step: its answer is the reduce call's own output, so `generate` reads differently there.
+export const graphGlobalContent: Record<GraphStepId, Explanation> = {
+  ...graphContent,
+  generate: explanation({
+    title: graphContent.generate.title,
+    what: 'คำตอบนี้มาจากการเรียก LLM ตอน reduce ไม่ได้เรียกเพิ่ม ถ้าไม่มีคำตอบย่อยผ่านการกรอง จะตอบว่าไม่มีข้อมูลโดยไม่เรียก LLM คำตอบเขียนเตรียมไว้หลายฉบับ ระบบเลือกฉบับที่หลักฐานอยู่ในคำตอบย่อยครบ',
+    why: 'global เรียก LLM หนึ่งครั้งต่อ report ตอน map และอีกครั้งตอน reduce ทุกครั้งที่ถาม Naive เรียกครั้งเดียว นี่ยังไม่นับการเรียกตอน indexing',
+    io: (p) => ({ ...graphContent.generate.io(p), input: 'ผลจากขั้น reduce' }),
   }),
 }

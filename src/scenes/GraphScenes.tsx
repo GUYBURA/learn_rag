@@ -222,7 +222,7 @@ export function GraphBuildScene({ payload, animate, speed }: SceneProps<'graph-b
         {merge ? (
           <>
             <p className="text-[15px]" data-testid="merge-summary">
-              พบ entity {formatInt(mentions)} ครั้งใน chunk ต่างๆ รวมเหลือ {payload.nodes.length} nodes · {payload.relations.length} relations
+              พบ entity {formatInt(mentions)} ครั้งใน chunk ต่าง ๆ รวมเหลือ {payload.nodes.length} nodes · {payload.relations.length} relations
               รวมเหลือ {payload.edges.length} edges
             </p>
             <section aria-label="entity ที่พบในหลาย chunk">

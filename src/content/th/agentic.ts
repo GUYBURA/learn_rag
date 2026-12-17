@@ -24,7 +24,7 @@ const LOOP: Record<LoopNode, { title: string; what: string; why: string; io: Exp
   },
   act: {
     title: 'เรียก tool',
-    what: 'ระบบเรียก tool ที่ LLM เลือก search_docs ค้นดัชนีจริงด้วย cosine แล้วส่ง chunk อันดับต้นกลับมา lookup_product อ่านตารางสินค้า web_search คืนหน้าเว็บ ตารางสินค้าและผลค้นเว็บในเว็บนี้เขียนเตรียมไว้',
+    what: 'ระบบเรียก tool ที่ LLM เลือก search_docs ค้นดัชนีจริงด้วย cosine แล้วส่ง chunk อันดับต้นกลับมา lookup_product อ่านตารางสินค้า web_search คืนหน้าเว็บ แถวในตารางคัดมาจากเอกสารข้อมูลรุ่นสินค้า ส่วนผลค้นเว็บเขียนเตรียมไว้',
     why: 'LLM ค้นเอกสารหรือเปิดตารางเองไม่ได้ มันทำได้แค่เขียนว่าจะเรียก tool อะไรด้วยค่าอะไร โปรแกรมรอบนอกเป็นคนเรียกจริง แล้วส่งผลกลับไปให้มันอ่าน',
     io: (p) => {
       const t = kind(p, 'tool-call')

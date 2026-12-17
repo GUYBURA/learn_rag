@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { ChoiceControl } from '../components/ParamControls'
-import { graphContent } from '../content/th/graph'
+import { graphContent, graphGlobalContent } from '../content/th/graph'
 import { LEVEL_NAMES } from '../content/th/levels'
 import { fixtures } from '../data/fixtures'
 import { CHUNK_SIZE, graph, LEVELS, MODES, type Level, type Mode } from '../pipelines/graph'
@@ -24,7 +24,7 @@ export function GraphPage() {
       title="Graph RAG"
       flow={graph.flow}
       trace={trace}
-      content={graphContent}
+      content={mode === 'global' ? graphGlobalContent : graphContent}
       q={q}
       onQuestion={(next) => update({ q: next })}
       controls={
