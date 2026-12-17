@@ -26,6 +26,7 @@ const PAGES: readonly { id: PipelineId; label: string }[] = [
   { id: 'hybrid', label: 'Hybrid' },
   { id: 'corrective', label: 'Corrective' },
   { id: 'agentic', label: 'Agentic' },
+  { id: 'graph', label: 'Graph' },
 ]
 
 // Wide enough for the diagram to stand beside the scene. Narrower, it lies above the scene as a strip.
@@ -119,7 +120,7 @@ export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q,
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-2">
             <h1 className="text-[19px] font-semibold">{title}</h1>
             <nav aria-label="เลือก pipeline">
-              <ul className="flex gap-1">
+              <ul className="flex flex-wrap gap-1">
                 {PAGES.map((page) => (
                   <li key={page.id}>
                     <Link

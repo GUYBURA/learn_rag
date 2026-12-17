@@ -352,7 +352,7 @@ export function FlowMap({ flow, current, reached, onSelect, vertical = false, ro
           return (
             <li key={lanes.map((l) => l[0]?.id).join('+')} className="w-full">
               <Junction down open dashed={lanes.map((lane) => off(lane[0]))} />
-              <ol className="grid auto-cols-fr grid-flow-col" aria-label={s > 0 ? 'ทางแยก' : 'ทำงานคู่ขนาน'}>
+              <ol className="grid auto-cols-fr grid-flow-col" aria-label={s > 0 || labels.some(Boolean) ? 'ทางแยก' : 'ทำงานคู่ขนาน'}>
                 {lanes.map((lane, i) => (
                   <li key={lane[0]?.id} className="flex min-w-0 flex-col px-[3px]">
                     {labels[i] && (
@@ -430,8 +430,9 @@ export function FlowMap({ flow, current, reached, onSelect, vertical = false, ro
           return (
             <li key={lanes.map((l) => l[0]?.id).join('+')} className="flex items-stretch">
               <Junction down={false} open dashed={lanes.map((lane) => off(lane[0]))} />
-              {/* Lanes that start a group run side by side; lanes that fork from a stage are paths it chooses between. */}
-              <ol className="grid auto-rows-fr" aria-label={s > 0 ? 'ทางแยก' : 'ทำงานคู่ขนาน'}>
+              {/* Unlabelled lanes that start a group run side by side; lanes that fork from a stage, or whose edges name a
+                  condition, are paths to choose between. */}
+              <ol className="grid auto-rows-fr" aria-label={s > 0 || labelled ? 'ทางแยก' : 'ทำงานคู่ขนาน'}>
                 {lanes.map((lane, i) => (
                   <li key={lane[0]?.id} className={`relative flex items-center ${labelled ? 'py-[19px]' : 'py-1'}`}>
                     {labels[i] && (

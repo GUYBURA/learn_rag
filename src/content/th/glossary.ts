@@ -133,6 +133,46 @@ export const GLOSSARY = {
     aliases: ['max iterations', 'iterations', 'iteration'],
     text: 'หนึ่งรอบของ agent คือคิด เรียก tool ดูผล และตัดสินว่าพอหรือยัง max iterations คือจำนวนรอบสูงสุดที่ยอมให้วน กันไม่ให้ agent วนไม่จบและเรียก LLM ไม่หยุด',
   },
+  entity: {
+    term: 'entity',
+    aliases: ['entities', 'entity'],
+    text: 'สิ่งที่มีชื่อซึ่ง LLM ดึงออกมาจากเอกสาร เช่น รุ่นสินค้า ชิ้นส่วน บริษัท หรือรหัสข้อผิดพลาด เป็นจุดหนึ่งในกราฟ ชื่อเดียวกันจากหลาย chunk รวมเป็นจุดเดียว',
+  },
+  relation: {
+    term: 'relation',
+    aliases: ['relations', 'relation'],
+    text: 'ความเกี่ยวข้องระหว่าง entity สองตัวที่ LLM เขียนจากข้อความในเอกสาร เช่น FJ-700 ใช้แบตเตอรี่จากบริษัทหนึ่ง เป็นเส้นหนึ่งในกราฟ และชี้กลับไปยังข้อความต้นทางได้',
+  },
+  community: {
+    term: 'community',
+    aliases: ['communities', 'community'],
+    text: 'กลุ่มของ entity ที่เชื่อมกันเองแน่นกว่าเชื่อมกับส่วนอื่นของกราฟ มักตรงกับเรื่องหนึ่งในคลัง เช่น แบตเตอรี่ของรุ่นหนึ่งกับบริษัทที่ผลิต',
+  },
+  leiden: {
+    term: 'Leiden',
+    aliases: ['Leiden'],
+    text: 'อัลกอริทึมแบ่งกราฟเป็นกลุ่ม ให้เส้นภายในกลุ่มแน่นกว่าเส้นที่ออกไปนอกกลุ่ม resolution ยิ่งสูงยิ่งได้กลุ่มเล็กลงและมากขึ้น เว็บนี้คำนวณไว้ล่วงหน้าด้วย seed คงที่',
+  },
+  report: {
+    term: 'community report',
+    aliases: ['community report', 'reports', 'report'],
+    text: 'สรุปที่ LLM เขียนจาก entity และ relation ใน community หนึ่ง หนึ่งฉบับต่อกลุ่ม เขียนตอน indexing ก่อนมีคำถาม ในเว็บนี้เขียนด้วยมือ',
+  },
+  mapReduce: {
+    term: 'map-reduce',
+    aliases: ['map-reduce'],
+    text: 'วิธีตอบเป็นสองขั้น map ให้ LLM ตอบจากข้อมูลทีละส่วนแยกกัน reduce รวมคำตอบย่อยเป็นคำตอบเดียว LLM จึงไม่ต้องอ่านทุกส่วนในครั้งเดียว',
+  },
+  localSearch: {
+    term: 'local search',
+    aliases: ['local search'],
+    text: 'การค้นของ Graph RAG ที่เริ่มจาก entity ใกล้คำถาม แล้วรวบ relation, report และ chunk รอบ ๆ มาเป็น context เหมาะกับคำถามถึงสิ่งที่ระบุชื่อได้',
+  },
+  globalSearch: {
+    term: 'global search',
+    aliases: ['global search'],
+    text: 'การค้นของ Graph RAG ที่ถามทุก report ในระดับหนึ่งแบบ map-reduce เหมาะกับคำถามเรื่องภาพรวมของทั้งคลัง แต่เรียก LLM หนึ่งครั้งต่อ report ทุกครั้งที่ถาม',
+  },
 } as const satisfies Record<string, GlossaryEntry>
 
 export type TermId = keyof typeof GLOSSARY

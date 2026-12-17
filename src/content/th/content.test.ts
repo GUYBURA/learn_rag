@@ -3,12 +3,14 @@ import { fixtures } from '../../data/fixtures'
 import { MAX_AGENT_ROUNDS } from '../../data/types'
 import { AGENTIC_STEP_IDS, agentic } from '../../pipelines/agentic'
 import { CORRECTIVE_STEP_IDS, corrective } from '../../pipelines/corrective'
+import { graph, GRAPH_STEP_IDS, LEVELS, MODES } from '../../pipelines/graph'
 import { hybrid, HYBRID_STEP_IDS } from '../../pipelines/hybrid'
 import { naive, NAIVE_STEP_IDS } from '../../pipelines/naive'
 import { agenticContent } from './agentic'
 import { correctiveContent } from './corrective'
 import { countWords } from './explain'
 import { GLOSSARY, glossSegments, type TermId } from './glossary'
+import { graphContent } from './graph'
 import { hybridContent } from './hybrid'
 import { naiveContent } from './naive'
 import { QUESTION_LABELS } from './questions'
@@ -87,6 +89,31 @@ describe('Thai explanations', () => {
     }
   })
 
+  const GRAPH_IDS = [...new Set(MODES.flatMap((mode) => GRAPH_STEP_IDS[mode]))]
+
+  it('cover every Graph step of local and global search', () => {
+    expect(Object.keys(graphContent).sort()).toEqual([...GRAPH_IDS].sort())
+  })
+
+  it.each(GRAPH_IDS)('graph %s: what and why stay within 80 words', (id) => {
+    const { what, why } = graphContent[id]
+    expect(countWords(`${what} ${why}`)).toBeLessThanOrEqual(80)
+  })
+
+  it('reads input and output from every real Graph step payload, in both modes at both levels', () => {
+    for (const q of fixtures.questions.keys()) {
+      for (const mode of MODES) {
+        for (const level of LEVELS) {
+          for (const step of graph.run(q, { mode, level }, fixtures).steps) {
+            const io = graphContent[step.id as keyof typeof graphContent].io(step.payload)
+            expect(io.input.length).toBeGreaterThan(0)
+            expect(io.output.length).toBeGreaterThan(0)
+          }
+        }
+      }
+    }
+  })
+
   it('counts Thai words, not characters or spaces', () => {
     expect(countWords('แปรงหลักติดขัด')).toBeGreaterThan(1)
     expect(countWords('top-k คือ')).toBeLessThan(5)
@@ -107,7 +134,7 @@ describe('Thai explanations', () => {
 
 describe('glossary', () => {
   const ids = Object.keys(GLOSSARY) as TermId[]
-  const prose = [naiveContent, hybridContent, correctiveContent, agenticContent].flatMap((c) => Object.values(c)).flatMap((e) => [e.what, e.why])
+  const prose = [naiveContent, hybridContent, correctiveContent, agenticContent, graphContent].flatMap((c) => Object.values(c)).flatMap((e) => [e.what, e.why])
   const linked = (texts: readonly string[]) => new Set(glossSegments(texts).flat().flatMap((s) => (typeof s === 'string' ? [] : [s.termId])))
 
   it('every term is met, and so can be opened, in the explanations of a pipeline', () => {

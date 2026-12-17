@@ -77,6 +77,7 @@ const flow: FlowGraph = {
     { from: 'filter', to: 'reduce' },
     { from: 'reduce', to: 'generate' },
   ],
+  note: 'local และ global ใช้ดัชนีเดียวกัน คำถามหนึ่งเดินทางเดียว เลือกทางที่ปุ่ม search ด้านบน',
 }
 
 export const isGraphParams = (p: GraphParams) => MODES.includes(p.mode) && LEVELS.includes(p.level)
