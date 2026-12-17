@@ -497,7 +497,8 @@ describe('scripted answers stay honest at every setting', () => {
 
   // A fallback note says nothing in the context answers the question. That must be true wherever it shows, or the
   // learner is told evidence is missing while it sits in the prompt. Not-in-corpus has no gold, so it cannot fail.
-  it.each([...fixtures.questions.keys()])('%s: the fallback shows only with no gold evidence, and every note on what was seen is true', (q) => {
+  // Every reachable trace takes a few seconds per question, so the 5s default fails when the suite runs in parallel.
+  it.each([...fixtures.questions.keys()])('%s: the fallback shows only with no gold evidence, and every note on what was seen is true', { timeout: 30_000 }, (q) => {
     const wrong: string[] = []
     const answers = fixtures.answers.get(q) ?? []
     const fallback = answers.at(-1)
