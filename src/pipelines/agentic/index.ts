@@ -46,7 +46,7 @@ const INDEXING = 'Indexing'
 const QUERY = 'Query'
 
 const flow: FlowGraph = {
-  note: 'Judge ตัดสินว่า context พอหรือยัง ถ้ายังไม่พอ agent วนกลับไป Think และเลือกเครื่องมือเองอีกรอบ วนได้ไม่เกิน max iterations',
+  note: 'Judge ตัดสินว่า context พอหรือยัง ถ้ายังไม่พอ agent วนกลับไป Think และเลือก tool เองอีกรอบ วนได้ไม่เกิน max iterations',
   nodes: [
     { id: 'embed', label: 'Vector index', group: INDEXING },
     { id: 'think', label: 'Think', group: QUERY },

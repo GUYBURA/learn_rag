@@ -163,7 +163,7 @@ export function TriggerScene({ payload, animate, speed }: SceneProps<'trigger'>)
 
       <section className="grid gap-3 rounded-md border border-line p-3 text-[14px] md:grid-cols-2" aria-label="เทียบกับการเติมคำสั่งใน prompt" data-testid="versus-prompt">
         <div>
-          <h3 className="font-semibold">ถ้าแค่เติม &quot;ถ้าไม่รู้ให้ตอบว่าไม่รู้&quot; ใน prompt ของ Naive</h3>
+          <h3 className="font-semibold">ถ้าแค่เติม «ถ้าไม่รู้ให้ตอบว่าไม่รู้» ใน prompt ของ Naive</h3>
           <p>
             LLM ยังได้รับ chunk ที่ไม่เกี่ยวไปเหมือนเดิม จะทำตามคำสั่งหรือไม่ขึ้นกับตัวมันเองตอนเขียนคำตอบ ไม่มีคะแนนให้ตรวจหรือปรับ และอย่างดีที่สุดก็ได้คำว่าไม่รู้
           </p>

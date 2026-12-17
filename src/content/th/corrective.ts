@@ -53,7 +53,7 @@ export const correctiveContent: Record<CorrectiveStepId, Explanation> = {
   decide: explanation({
     title: 'ตัดสินด้วย threshold',
     what: 'ถ้ามีอย่างน้อยหนึ่ง chunk คะแนนเกิน upper คือ Correct ถ้าทุก chunk ต่ำกว่า lower คือ Incorrect นอกนั้นคือ Ambiguous ลองลาก lower หรือ upper ด้านบน ทางที่เลือกจะเปลี่ยนทันที',
-    why: 'นี่คือหัวใจของ CRAG ระบบตัดสินว่าการค้นพลาดหรือไม่ก่อนถึง LLM แล้วเลือกทางแก้ ต่างจากการสั่งใน prompt ให้บอกว่าไม่รู้ ซึ่งยังส่ง chunk ที่ไม่เกี่ยวไปให้ LLM อยู่ดี',
+    why: 'นี่คือหัวใจของ CRAG ระบบตัดสินว่าการค้นพลาดหรือไม่ก่อนถึง LLM แล้วเลือกทางแก้ ต่างจากการเติม «ถ้าไม่รู้ให้ตอบว่าไม่รู้» ใน prompt ซึ่งยังส่ง chunk ที่ไม่เกี่ยวไปให้ LLM อยู่ดี',
     io: (p) => {
       const t = kind(p, 'trigger')
       return {
@@ -116,7 +116,7 @@ export const correctiveContent: Record<CorrectiveStepId, Explanation> = {
   prompt: explanation({
     title: 'ประกอบ prompt',
     what: 'นำข้อความที่ผ่านการกรองมาเรียงต่อกัน จากคลังก่อนแล้วตามด้วยจากเว็บ ใส่คำสั่งเดียวกับ Naive ไว้ด้านบนและคำถามไว้ท้ายสุด',
-    why: 'Correct ส่งเฉพาะข้อความจากคลัง Incorrect ส่งเฉพาะจากเว็บ Ambiguous ส่งทั้งสอง คำสั่งไม่มีบรรทัดให้บอกว่าไม่รู้ เหมือนกับ Naive สิ่งที่ต่างคือข้อมูลที่ผ่านเข้ามา',
+    why: 'Correct ส่งเฉพาะข้อความจากคลัง Incorrect ส่งเฉพาะจากเว็บ Ambiguous ส่งทั้งสอง คำสั่งไม่มีบรรทัด «ถ้าไม่รู้ให้ตอบว่าไม่รู้» เหมือนกับ Naive สิ่งที่ต่างคือข้อมูลที่ผ่านเข้ามา',
     io: (p) => {
       const pr = kind(p, 'prompt')
       const ours = pr.parts.filter((part) => part.kind === 'chunk').length

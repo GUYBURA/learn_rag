@@ -6,9 +6,7 @@ import { CONTEXT_CHARS, CONTEXT_SHARES, MATCH_K, NO_PARTIAL, REDUCE_REPORTS, typ
 import { explanation, int, kind, type Explanation } from './explain'
 import { naiveContent } from './naive'
 
-export const LEVEL_NAMES = ['หยาบ', 'ละเอียด'] as const
-// Written out whole, so thai-words.json has their words: a Thai run joined at runtime has none.
-const AT_LEVEL = ['ระดับหยาบ', 'ระดับละเอียด'] as const
+import { AT_LEVEL } from './levels'
 
 const share = (part: keyof typeof CONTEXT_SHARES) => int(CONTEXT_CHARS * CONTEXT_SHARES[part])
 const score = (n: number) => n.toPrecision(2)
@@ -41,29 +39,29 @@ export const graphContent: Record<GraphStepId, Explanation> = {
   }),
   merge: explanation({
     title: 'รวม entity ที่ซ้ำกัน',
-    what: 'entity เดียวกันที่เจอในหลาย chunk รวมเป็น node เดียว relation หลายเส้นระหว่างคู่เดียวกันรวมเป็นเส้นเดียวที่หนาขึ้น ตำแหน่ง node มาจาก layout ที่ tools คำนวณไว้ด้วย seed คงที่ ระยะบนภาพจึงไม่ได้บอกความหมายที่ใกล้กัน',
-    why: 'การรวมทำให้ข้อมูลจากสองเอกสารต่อกันได้ ชื่อบริษัทในรายการสินค้ากับชื่อเดียวกันในทะเบียนผู้จัดหากลายเป็นจุดเดียว',
+    what: 'entity เดียวกันที่เจอในหลาย chunk รวมเป็น node เดียว relation หลายเส้นระหว่างคู่เดียวกันรวมเป็นเส้น (edge) เดียวที่หนาขึ้น ตำแหน่ง node มาจาก layout ที่ tools คำนวณไว้ด้วย seed คงที่ ระยะบนภาพจึงไม่ได้บอกความหมายที่ใกล้กัน',
+    why: 'การรวมทำให้ข้อมูลจากสองเอกสารต่อกันได้ ชื่อบริษัทในข้อมูลรุ่นสินค้ากับชื่อเดียวกันในทะเบียนผู้จัดหาชิ้นส่วนกลายเป็นจุดเดียว',
     io: (p) => {
       const g = kind(p, 'graph-build')
-      return { input: `${g.relations.length} relations`, output: `${g.nodes.length} entities · ${g.edges.length} เส้น` }
+      return { input: `${g.relations.length} relations`, output: `${g.nodes.length} entities · ${g.edges.length} edges` }
     },
   }),
   communities: explanation({
     title: 'จัดกลุ่ม community ด้วย Leiden',
-    what: 'Leiden จัด entity ที่เชื่อมกันแน่นไว้กลุ่มเดียวกัน โดยดูแค่เส้นในกราฟ ไม่ใช้ LLM และไม่ใช้ vector ระดับละเอียดใช้ resolution สูงกว่า จึงได้กลุ่มเล็กลงและมากขึ้น',
-    why: 'แต่ละกลุ่มคือเรื่องหนึ่งในคลัง เช่น แบตเตอรี่ของรุ่นหนึ่งกับผู้ผลิต ขั้นถัดไปจะสรุปทีละกลุ่ม คำถามภาพรวมจึงอ่านสรุปไม่กี่ฉบับแทนการอ่านทุก chunk',
+    what: 'Leiden จัด entity ที่เชื่อมกันแน่นไว้ community เดียวกัน โดยดูแค่ edges ในกราฟ ไม่ใช้ LLM และไม่ใช้ vector ระดับละเอียดใช้ resolution สูงกว่า จึงได้ community เล็กลงและมากขึ้น',
+    why: 'แต่ละ community คือเรื่องหนึ่งในคลัง เช่น แบตเตอรี่ของรุ่นหนึ่งกับผู้ผลิต ขั้นถัดไปจะสรุปทีละ community คำถามภาพรวมจึงอ่านสรุปไม่กี่ฉบับแทนการอ่านทุก chunk',
     io: (p) => {
       const c = kind(p, 'graph-communities')
       return {
-        input: `${c.nodes.length} entities · ${c.edges.length} เส้น`,
+        input: `${c.nodes.length} entities · ${c.edges.length} edges`,
         output: `${c.communities.length} communities (${AT_LEVEL[c.level] ?? c.level} resolution ${c.resolution})`,
       }
     },
   }),
   reports: explanation({
     title: 'เขียน report ของแต่ละ community',
-    what: 'LLM อ่าน entity และ relation ในแต่ละกลุ่ม แล้วเขียน report หนึ่งฉบับต่อกลุ่ม report ในเว็บนี้เขียนด้วยมือ หลังเห็นผลการจัดกลุ่มจริง',
-    why: 'report ต่อข้อเท็จจริงจากหลายเอกสารไว้ในที่เดียวตั้งแต่ก่อนมีคำถาม ต้นทุนคือ LLM อีกหนึ่งครั้งต่อกลุ่ม รวมกับการสกัดแล้ว Graph เรียก LLM หลายสิบครั้งก่อนตอบคำถามแรกได้ ส่วน Naive ไม่เรียกเลย',
+    what: 'LLM อ่าน entity และ relation ในแต่ละ community แล้วเขียน report หนึ่งฉบับต่อ community report ในเว็บนี้เขียนด้วยมือ หลังเห็นผลการจัดกลุ่มจริง',
+    why: 'report ต่อข้อเท็จจริงจากหลายเอกสารไว้ในที่เดียวตั้งแต่ก่อนมีคำถาม ต้นทุนคือ LLM อีกหนึ่งครั้งต่อ community รวมกับการสกัดแล้ว Graph เรียก LLM หลายสิบครั้งก่อนตอบคำถามแรกได้ ส่วน Naive ไม่เรียกเลย',
     io: (p) => {
       const c = kind(p, 'graph-communities')
       const { extract, reports } = c.llmCalls
@@ -75,7 +73,7 @@ export const graphContent: Record<GraphStepId, Explanation> = {
   }),
   match: explanation({
     title: 'หา entity ที่ใกล้คำถาม',
-    what: `เทียบ vector ของคำถามกับ vector ของ entity ทุกตัวด้วย cosine similarity แล้วเก็บ ${MATCH_K} ตัวที่ใกล้ที่สุดเป็นจุดเริ่ม`,
+    what: `เทียบ vector ของคำถามกับ vector ของ entity ทุกตัวด้วย cosine similarity แล้วเก็บ ${MATCH_K} ตัวที่ใกล้ที่สุดเป็น entity ตั้งต้น`,
     why: 'local search ไม่ได้ค้น chunk ตรง ๆ แต่หาก่อนว่าคำถามพูดถึงอะไรในกราฟ แล้วเริ่มจากตรงนั้น ถ้า entity ที่ได้ไม่ใช่เรื่องที่ถาม ขั้นหลังจากนี้ก็พลาดตาม',
     io: (p) => {
       const r = kind(p, 'ranking')

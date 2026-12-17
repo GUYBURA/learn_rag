@@ -18,7 +18,7 @@ export function PromptScene({ payload, animate, speed }: SceneProps<'prompt'>) {
     chunks + web + products + reports + relations === 0
       ? 'ไม่มีข้อความใดผ่านเข้ามา LLM ได้แค่คำสั่งกับคำถาม'
       : [
-          reports > 0 ? `${reports} รายงาน community` : '',
+          reports > 0 ? count1(reports, 'community report') : '',
           relations > 0 ? count1(relations, 'relation') : '',
           chunks > 0 ? `${count1(chunks, strips ? 'strip' : 'chunk')}${strips ? ' จากเอกสาร' : ''}` : '',
           products > 0 ? `${products} แถวจากตารางสินค้า` : '',

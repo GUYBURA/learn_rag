@@ -1,5 +1,25 @@
 # Thai copy review for owner approval (Phase 7)
 
+## Applied
+
+The owner approved must-fix 1-5 and should-fix 1-11. Both are applied. Nothing else in this file is applied (not should-fix 12-25, not the nits). Parts A to J below still show the copy as it was at `95833f1`.
+
+Must-fix, with any deviation from the suggested wording:
+
+1. Glossary `dense`, shortened because glossary entries are capped at 45 words: "มันเทียบความหมาย จึงเจอ chunk ที่ใช้คำต่างกัน แต่ chunk ที่คล้ายคำถามอาจชนะ chunk ที่มีรหัสตรง เช่น FAQ ของ E-24 ชนะ E-42".
+2. Glossary `context` as suggested. Its last sentence is shortened for the same cap.
+3. `map` now says "เว็บนี้ส่ง report ให้ LLM ทีละฉบับ GraphRAG จริงรวมหลายฉบับต่อครั้งตามขนาด context จึงเรียกน้อยกว่านี้ แต่ยังโตตามจำนวน report" (79 words). Glossary `globalSearch` says "ทุกครั้งที่ถามต้องเรียก LLM หลายครั้ง และจำนวนครั้งโตตามจำนวน report". It does not use "กลุ่มของ report", because should-fix 2 reserves กลุ่ม for community. `generate` why is unchanged because it states this site's own count.
+4. As suggested.
+5. The suggested wording would say the FJ-700 review reached the prompt. The search does return both pages, but only the shop page's first paragraph (0.506) passes the 0.20 filter. The review's paragraphs score at most 0.0011. The note now says "ส่วนเว็บได้หน้าร้านขายแบตเตอรี่ทดแทนกับรีวิว FJ-700 แต่ย่อหน้าที่ผ่านเกณฑ์กรองมีแค่ย่อหน้าแรกของหน้าร้าน ซึ่งไม่ได้บอกว่าแบตเตอรี่ของบริษัทผลิตที่ไหน".
+
+Should-fix 1-11 are applied as suggested, plus the same terms wherever else they appeared in learner-visible copy:
+
+- Graph `match` and the entity ranking cut say "entity ตั้งต้น", not "จุดเริ่ม".
+- Corrective `decide` and `prompt` quote «ถ้าไม่รู้ให้ตอบว่าไม่รู้».
+- Every answers note names the "ทะเบียนผู้จัดหาชิ้นส่วน" in full.
+- The level names moved to `src/content/th/levels.ts`, so the scenes use them without importing the pipeline module.
+- These stay unchanged: scripted LLM text in `graph.json` and `agent.json` (report texts with "กลุ่มนี้", partials with "รายงานนี้"), which is the LLM's own words like `NO_PARTIAL`; กลุ่ม right after community in the glossary `community` and `report` entries; and เส้น as the counting word for relations.
+
 Goal: the owner reads every piece of Thai a learner sees, in order, and approves it or picks fixes. Nothing here has been applied. Fixes follow the owner's decision.
 
 **How this file was produced.** Parts A to J below were generated from the real modules at commit `95833f1`, not retyped. A node script (`node --import ./hooks.mjs dump.ts`, kept outside the repo in the session scratchpad) imports `src/content/th/*`, `src/pipelines/*`, `src/data/fixtures.ts` and the JSON sources through node's type stripping. A small resolve/load hook adds the missing `.ts` extensions and JSON import attributes, and rewrites the one parameter property in `src/data/fixtures.ts` in memory. Each step's `io()` is rendered from a real trace, with the question and params named beside it. Part I lists every source line under `src/components`, `src/pages`, `src/scenes` and `src/pipelines` that holds Thai. Two more scratch scripts produced the evidence quoted in the findings. `matrix.ts` runs every pipeline across a grid of its controls and records which scripted answer and which note each setting shows (the table is near the end). `facts.ts` prints the rankings, matched BM25 terms, CRAG branches, kept strips, agent context and Graph context that the copy quotes. To refresh this file after a copy change, rerun those scripts. Do not edit Parts A to J by hand.

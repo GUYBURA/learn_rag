@@ -44,13 +44,13 @@ const DESTINATION: Record<Cut['to'], { band: string; kept: string }> = {
 type Unit = NonNullable<PayloadOf<'ranking'>['unit']>
 // Graph RAG's rankings feed a step of their own, whatever their cut is called.
 const UNIT_DESTINATION: Partial<Record<Unit, { band: string; kept: string }>> = {
-  entity: { band: 'ใต้เส้นนี้ไม่ได้เป็นจุดเริ่มเดินกราฟ', kept: 'เป็นจุดเริ่มเดินกราฟ' },
+  entity: { band: 'ใต้เส้นนี้ไม่ได้เป็น entity ตั้งต้น', kept: 'เป็น entity ตั้งต้น' },
   report: { band: 'ใต้เส้นนี้ไม่ได้ไปรวมเป็นคำตอบ', kept: 'ไปรวมเป็นคำตอบ' },
 }
 const UNIT_BASIS: Partial<Record<Unit, string>> = {
   entity: 'คะแนนคือ cosine ระหว่าง vector ของคำถามกับ vector ของแต่ละ entity คำนวณจาก vector เต็ม',
   report:
-    'reranker อ่านคำถามคู่กับรายงานทีละคู่ คะแนนเป็นค่า 0 ถึง 1 คำนวณไว้ล่วงหน้า ใช้แทนคะแนนความสำคัญที่ LLM ให้ ตัดตามอันดับ ไม่ได้ตัดที่คะแนนตายตัว',
+    'reranker อ่านคำถามคู่กับ report ทีละคู่ คะแนนเป็นค่า 0 ถึง 1 คำนวณไว้ล่วงหน้า ใช้แทนคะแนนความสำคัญที่ LLM ให้ ตัดตามอันดับ ไม่ได้ตัดที่คะแนนตายตัว',
 }
 const PLURAL: Record<Unit, string> = { chunk: 'chunks', strip: 'strips', entity: 'entities', report: 'reports' }
 

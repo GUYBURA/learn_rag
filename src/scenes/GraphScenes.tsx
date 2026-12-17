@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { TypeIcon, TypeTag } from '../components/badges'
+import { AT_LEVEL } from '../content/th/levels'
 import type { GraphEdge, GraphNode, Point } from '../engine/types'
 import { chunkLayoutId, formatInt, formatScore, useTempo, type SceneProps } from './motion'
 
@@ -147,7 +148,7 @@ export function GraphBuildScene({ payload, animate, speed }: SceneProps<'graph-b
           <TypeTag type="llm">entity {payload.nodes.length}</TypeTag>
           <span>
             {merge
-              ? `ขนาดจุด = จำนวน edge ของ entity (degree) · ความหนาเส้น = จำนวน relation ของคู่นั้น (weight)`
+              ? `ขนาดจุด = จำนวน edges ของ entity (degree) · ความหนาของ edge = จำนวน relation ของคู่นั้น (weight)`
               : `เส้น = relation ที่ LLM เขียน · จุด = entity`}
           </span>
         </p>
@@ -191,7 +192,7 @@ export function GraphBuildScene({ payload, animate, speed }: SceneProps<'graph-b
             )
           })}
         </GraphFrame>
-        <Note>ตำแหน่งจุดคำนวณไว้ล่วงหน้าใน tools/ ด้วย seed คงที่ เบราว์เซอร์ไม่ได้จัดวางเอง ระยะบนจอไม่ได้มีความหมาย ดูที่เส้นเชื่อม</Note>
+        <Note>ตำแหน่งจุดคำนวณไว้ล่วงหน้าใน tools/ ด้วย seed คงที่ เบราว์เซอร์ไม่ได้จัดวางเอง ระยะบนจอไม่ได้มีความหมาย ดูที่ edges</Note>
       </div>
 
       <div className="min-w-0 space-y-3">
@@ -323,16 +324,16 @@ function IndexingCost({ extract, reports, baseline, fadeReports }: { extract: nu
       </motion.span>
     ))
   return (
-    <section aria-label="ต้นทุนตอนทำ index" className="rounded-md border border-line px-3 py-2" data-testid="indexing-cost">
+    <section aria-label="ต้นทุนตอน indexing" className="rounded-md border border-line px-3 py-2" data-testid="indexing-cost">
       <h3 className="text-[14px] font-semibold">
-        เรียก LLM ตอนทำ index: สกัด {extract} + เขียนรายงาน {reports} = {extract + reports} ครั้ง
+        เรียก LLM ตอน indexing: สกัด {extract} + เขียน report {reports} = {extract + reports} ครั้ง
       </h3>
       <p className="mt-1 flex flex-wrap items-center gap-[3px]" aria-hidden="true">
         {marks(extract, 0)}
         {marks(reports, extract)}
       </p>
       <p className="mt-1 text-[14px]">
-        {baseline.label} ทำ index ด้วยการ embed อย่างเดียว เรียก LLM {baseline.llmCalls} ครั้ง
+        {baseline.label} สร้างดัชนีด้วยการ embed อย่างเดียว เรียก LLM {baseline.llmCalls} ครั้ง
       </p>
     </section>
   )
@@ -359,7 +360,7 @@ export function GraphCommunitiesScene({ payload, animate, speed }: SceneProps<'g
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute">
           <TypeTag type="llm">entity {payload.nodes.length}</TypeTag>
           <span>
-            Leiden ระดับ {payload.level} (resolution {payload.resolution}) แบ่งได้ {payload.communities.length} communities · พื้นสี = community
+            Leiden {AT_LEVEL[payload.level] ?? payload.level} (resolution {payload.resolution}) แบ่งได้ {payload.communities.length} communities · พื้นสี = community
             พร้อมหมายเลข
           </span>
         </p>
@@ -415,7 +416,7 @@ export function GraphCommunitiesScene({ payload, animate, speed }: SceneProps<'g
           baseline={payload.baseline}
           fadeReports={fade && report ? { delay: reportAt(groups.length), duration: secs(0.2) } : null}
         />
-        {report && <Note>รายงานในเว็บนี้เขียนเตรียมไว้แทน LLM หนึ่งรายงานต่อหนึ่ง community</Note>}
+        {report && <Note>report ในเว็บนี้เขียนเตรียมไว้แทน LLM หนึ่ง report ต่อหนึ่ง community</Note>}
         <ol className="max-h-[34rem] space-y-2 overflow-y-auto pr-1" tabIndex={0} aria-label="community" data-testid="communities">
           {groups.map((g, i) => (
             <motion.li
@@ -461,7 +462,7 @@ export function GraphWalkScene({ payload, animate, speed }: SceneProps<'graph-wa
     for (const id of [r.source, r.target]) if (!seeds.has(id) && !reached.has(id)) reached.set(id, i)
   })
   const appear = (delay: number) => (fade ? { initial: { opacity: 0.3, backgroundColor: COLORS.idle }, delay, duration: secs(0.3) } : undefined)
-  const linkNote = (n: number | null) => (n === null ? 'ระหว่าง seed สองตัว' : `ปลายอีกด้านเชื่อม seed ${n} ตัว`)
+  const linkNote = (n: number | null) => (n === null ? 'ระหว่าง entity ตั้งต้นสองตัว' : `ปลายอีกด้านเชื่อม entity ตั้งต้น ${n} ตัว`)
 
   return (
     <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,620px)_minmax(0,1fr)]">
@@ -469,7 +470,7 @@ export function GraphWalkScene({ payload, animate, speed }: SceneProps<'graph-wa
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute">
           <span className="inline-flex items-center gap-1.5 font-semibold text-query">
             <span className="inline-block size-3 rounded-full border-2 border-white bg-llm shadow-[0_0_0_2px_#c2410c]" aria-hidden="true" />
-            seed {payload.seeds.length}
+            entity ตั้งต้น {payload.seeds.length}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-[3px] w-5 rounded bg-llm" aria-hidden="true" />
@@ -482,7 +483,7 @@ export function GraphWalkScene({ payload, animate, speed }: SceneProps<'graph-wa
         </p>
         <GraphFrame
           frame={frame}
-          label={`เดินจาก seed ${payload.seeds.length} ตัวไปตาม relation ${payload.relations.length} เส้น`}
+          label={`เดินจาก entity ตั้งต้น ${payload.seeds.length} ตัวไปตาม relation ${payload.relations.length} เส้น`}
           svg={
             <>
               <EdgeLines edges={payload.edges} frame={frame} width={() => 1.5} />
@@ -525,7 +526,7 @@ export function GraphWalkScene({ payload, animate, speed }: SceneProps<'graph-wa
             return <EntityNode key={n.id} node={n} frame={frame} layout={layout} look={{ r, fill: COLORS.idle }} />
           })}
         </GraphFrame>
-        <Note>seed คือ {payload.seeds.length} entities ที่ vector ใกล้คำถามที่สุดจากขั้นก่อน เดินออกไปหนึ่งช่วงตาม relation</Note>
+        <Note>entity ตั้งต้นคือ {payload.seeds.length} entities ที่ vector ใกล้คำถามที่สุดจากขั้นก่อน เดินออกไปหนึ่งทอดตาม relation</Note>
       </div>
 
       <motion.div initial={fade ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ delay: secs(0.3), duration: secs(0.3) }} className="min-w-0 space-y-3">
@@ -549,8 +550,8 @@ export function GraphWalkScene({ payload, animate, speed }: SceneProps<'graph-wa
           </ol>
         </section>
         <motion.div initial={fade ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ delay: listsAt, duration: secs(0.4) }} className="space-y-3">
-          <section aria-label="community ที่มี seed">
-            <h3 className="mb-1 text-[14px] font-semibold">community ที่มี seed: รายงานของมันเข้า context ได้</h3>
+          <section aria-label="community ที่มี entity ตั้งต้น">
+            <h3 className="mb-1 text-[14px] font-semibold">community ที่มี entity ตั้งต้น: report ของมันเข้า context ได้</h3>
             <ol className="space-y-0.5 text-[14px]">
               {payload.communities.map((c) => (
                 <li key={c.id} className="flex justify-between gap-3 border-b border-line py-0.5">
@@ -558,13 +559,13 @@ export function GraphWalkScene({ payload, animate, speed }: SceneProps<'graph-wa
                     <TypeIcon type="llm" className="mr-1.5 inline align-[-1px]" />
                     {c.title}
                   </span>
-                  <span className="shrink-0 text-mute">มี seed {c.seeds} ตัว</span>
+                  <span className="shrink-0 text-mute">มี entity ตั้งต้น {c.seeds} ตัว</span>
                 </li>
               ))}
             </ol>
           </section>
-          <section aria-label="chunk ต้นทางของ seed">
-            <h3 className="mb-1 text-[14px] font-semibold">chunk ที่ seed ถูกสกัดออกมา</h3>
+          <section aria-label="chunk ต้นทางของ entity ตั้งต้น">
+            <h3 className="mb-1 text-[14px] font-semibold">chunk ที่ entity ตั้งต้นถูกสกัดออกมา</h3>
             <ol className="max-h-[16rem] space-y-1 overflow-y-auto pr-1" tabIndex={0}>
               {payload.sources.map((c) => (
                 <motion.li
@@ -588,7 +589,7 @@ export function GraphWalkScene({ payload, animate, speed }: SceneProps<'graph-wa
 }
 
 const PARTS: Record<PayloadPart, { label: string; type: 'llm' | 'chunk' }> = {
-  report: { label: 'รายงาน community', type: 'llm' },
+  report: { label: 'community report', type: 'llm' },
   relation: { label: 'relation', type: 'llm' },
   source: { label: 'chunk ต้นทาง', type: 'chunk' },
 }
@@ -686,7 +687,7 @@ export function ReportMapScene({ payload, animate, speed }: SceneProps<'report-m
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute">
         <TypeTag type="llm">map</TypeTag>
         <span data-testid="map-calls">
-          รายงานระดับ {payload.level} ทั้ง {payload.rows.length} ฉบับ ฉบับละ 1 ครั้ง: เรียก LLM {payload.llmCalls} ครั้ง
+          report {AT_LEVEL[payload.level] ?? payload.level} ทั้ง {payload.rows.length} ฉบับ ฉบับละ 1 ครั้ง: เรียก LLM {payload.llmCalls} ครั้ง
         </span>
       </p>
       <ol className="grid grid-cols-1 gap-2 md:grid-cols-2" data-testid="map">
@@ -707,13 +708,13 @@ export function ReportMapScene({ payload, animate, speed }: SceneProps<'report-m
                 {formatScore(row.score)}
               </span>
             </p>
-            <p className="truncate text-[13px] text-mute">รายงาน: {row.text}</p>
+            <p className="truncate text-[13px] text-mute">report: {row.text}</p>
             <p className="text-[15px] leading-[1.7]">{row.partial}</p>
           </motion.li>
         ))}
       </ol>
       <Note>
-        คำตอบย่อยเขียนเตรียมไว้แทน LLM ส่วนคะแนนความสำคัญคือ {payload.metric} ของคู่คำถามกับรายงาน คำนวณไว้ล่วงหน้า ใช้แทนคะแนน 0 ถึง 100
+        คำตอบย่อยเขียนเตรียมไว้แทน LLM ส่วนคะแนนความสำคัญคือ {payload.metric} ของคู่คำถามกับ report คำนวณไว้ล่วงหน้า ใช้แทนคะแนน 0 ถึง 100
         ที่ LLM ให้ตัวเองในงานต้นฉบับ
       </Note>
     </div>

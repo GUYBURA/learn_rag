@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ChoiceControl } from '../components/ParamControls'
-import { graphContent, LEVEL_NAMES } from '../content/th/graph'
+import { graphContent } from '../content/th/graph'
+import { LEVEL_NAMES } from '../content/th/levels'
 import { fixtures } from '../data/fixtures'
 import { CHUNK_SIZE, graph, LEVELS, MODES, type Level, type Mode } from '../pipelines/graph'
 import { PipelinePage, readQuestion, useUrlState } from './PipelinePage'
@@ -37,7 +38,7 @@ export function GraphPage() {
           <ChoiceControl
             label="community level"
             value={String(level)}
-            options={LEVELS.map((l) => ({ value: String(l), label: LEVEL_NAMES[l], hint: `${fixtures.graph.levels[l]?.communities.length ?? 0} กลุ่ม` }))}
+            options={LEVELS.map((l) => ({ value: String(l), label: LEVEL_NAMES[l], hint: `${fixtures.graph.levels[l]?.communities.length ?? 0} communities` }))}
             onChange={(l) => update({ level: Number(l) as Level })}
           />
           <p className="text-[14px] text-mute" data-testid="fixed-params">
