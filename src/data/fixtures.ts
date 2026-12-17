@@ -1,18 +1,27 @@
 import fixturesJson from './generated/fixtures.json'
 import { fail, int, list, num, numbers, point, record, str, strings } from './parse'
-import { corpus } from './source'
+import { corpus, graphSource } from './source'
 import {
   CHUNK_SIZES,
   type Chunk,
   type ChunkId,
   type ChunkParams,
   type ChunkSize,
+  type Community,
+  type CommunityLevel,
   type Corpus,
   type DocId,
   type Document,
+  type EntityId,
+  type ExtractedRelation,
   type Fixtures,
+  type GraphEdge,
+  type GraphEntity,
+  type GraphFixtures,
+  type GraphSource,
   type QueryFixture,
   type QueryId,
+  type ReportId,
   type Strip,
   type StripId,
   type WebPage,
@@ -61,7 +70,67 @@ function parseQuery(id: QueryId, raw: unknown, path: string): QueryFixture {
   }
 }
 
-export function parseFixtures(raw: unknown, src: Corpus): Fixtures {
+// The generated half of the graph, joined to graph.json. Order and ids must match the source, or the build is stale.
+function parseGraph(raw: unknown, src: Corpus, graph: GraphSource, chunksM: readonly Chunk[], dim: number): GraphFixtures {
+  const r = record(raw, 'fixtures.graph')
+  const sourceEntities = [...graph.entities.values()]
+  const rawEntities = list(r.entities, 'fixtures.graph.entities')
+  if (rawEntities.length !== sourceEntities.length) fail('fixtures.graph.entities', STALE)
+  const entities = new Map<EntityId, GraphEntity>(
+    sourceEntities.map((entity, i) => {
+      const path = `fixtures.graph.entities[${i}]`
+      const e = record(rawEntities[i], path)
+      if (e.id !== entity.id) fail(path, STALE)
+      const vector = numbers(e.vector, `${path}.vector`)
+      if (vector.length !== dim) fail(`${path}.vector`, `vector has ${vector.length} dims, expected ${dim}`)
+      return [entity.id, { ...entity, degree: int(e.degree, `${path}.degree`), xy: point(e.xy, `${path}.xy`), vector }]
+    }),
+  )
+  const chunks = new Map(chunksM.map((c) => [c.id as string, c]))
+  const rawRelations = list(r.relations, 'fixtures.graph.relations')
+  if (rawRelations.length !== graph.relations.length) fail('fixtures.graph.relations', STALE)
+  const relations = graph.relations.map((relation, i): ExtractedRelation => {
+    const path = `fixtures.graph.relations[${i}]`
+    const g = record(rawRelations[i], path)
+    const chunk = chunks.get(str(g.chunkId, `${path}.chunkId`))
+    const { evidence } = relation
+    const holds = chunk && chunk.docId === evidence.docId && chunk.start <= evidence.start && evidence.end <= chunk.end
+    if (g.source !== relation.source || g.target !== relation.target || !holds) fail(path, STALE)
+    return { ...relation, chunkId: chunk.id }
+  })
+  const entityId = (value: unknown, path: string) => {
+    const id = str(value, path) as EntityId
+    if (!entities.has(id)) fail(path, `unknown entity ${id}; ${STALE}`)
+    return id
+  }
+  const edges = list(r.edges, 'fixtures.graph.edges').map((raw, i): GraphEdge => {
+    const path = `fixtures.graph.edges[${i}]`
+    const e = record(raw, path)
+    return { source: entityId(e.source, `${path}.source`), target: entityId(e.target, `${path}.target`), weight: int(e.weight, `${path}.weight`) }
+  })
+  const levels = list(r.levels, 'fixtures.graph.levels').map((raw, l): CommunityLevel => {
+    const path = `fixtures.graph.levels[${l}]`
+    const level = record(raw, path)
+    const communities = list(level.communities, `${path}.communities`).map((raw, i): Community => {
+      const p = `${path}.communities[${i}]`
+      const c = record(raw, p)
+      const members = list(c.members, `${p}.members`).map((m, j) => entityId(m, `${p}.members[${j}]`))
+      const reportId = str(c.reportId, `${p}.reportId`) as ReportId
+      if (graph.reports.get(reportId)?.members.join() !== members.join()) fail(`${p}.reportId`, STALE)
+      return { id: str(c.id, `${p}.id`), members, reportId }
+    })
+    return { resolution: num(level.resolution, `${path}.resolution`), communities }
+  })
+  const scoresRaw = record(r.reportScores, 'fixtures.graph.reportScores')
+  const reportScores = new Map<QueryId, ReadonlyMap<ReportId, number>>()
+  for (const id of src.questions.keys()) {
+    const t = record(scoresRaw[id], `fixtures.graph.reportScores.${id}`)
+    reportScores.set(id, new Map([...graph.reports.keys()].map((rid) => [rid, num(t[rid], `fixtures.graph.reportScores.${id}.${rid}`)] as const)))
+  }
+  return { entities, relations, edges, levels, reports: graph.reports, reportScores }
+}
+
+export function parseFixtures(raw: unknown, src: Corpus, graph: GraphSource = graphSource): Fixtures {
   const r = record(raw, 'fixtures')
   const manifest = record(r.manifest, 'fixtures.manifest')
   const chunksRaw = record(r.chunks, 'fixtures.chunks')
@@ -145,7 +214,17 @@ export function parseFixtures(raw: unknown, src: Corpus): Fixtures {
     strips,
     stripScores,
     answerTokens,
+    graph: parseGraph(r.graph, src, graph, chunks.M, dim),
   }
+}
+
+// Global search's importance of one report for one question. A pair without a fixture throws, never scores 0.
+export function getReportScore(data: Fixtures, queryId: string, reportId: ReportId): number {
+  const scores = data.graph.reportScores.get(queryId as QueryId)
+  if (!scores) throw new UnknownQueryError(queryId)
+  const score = scores.get(reportId)
+  if (score === undefined) throw new Error(`no report score for ${queryId} and report ${reportId}; run build-fixtures`)
+  return score
 }
 
 export function getQuery(data: Fixtures, id: string): QueryFixture {

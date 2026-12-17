@@ -2,21 +2,29 @@ import { fail, int, list, oneOf, record, str, strings } from './parse'
 import agentJson from './source/agent.json'
 import answersJson from './source/answers.json'
 import corpusJson from './source/corpus.json'
+import graphJson from './source/graph.json'
 import queriesJson from './source/queries.json'
 import questionsJson from './source/questions.json'
 import webJson from './source/web.json'
 import {
+  ENTITY_TYPES,
   MAX_AGENT_ROUNDS,
   PIPELINE_IDS,
   TOOL_NAMES,
   VERDICTS,
   type AgentPlan,
   type AgentRound,
+  type CommunityReport,
   type Corpus,
   type DocId,
   type DocKind,
   type Document,
+  type Entity,
+  type EntityId,
   type GeneratedQuery,
+  type GraphSource,
+  type Relation,
+  type ReportId,
   type PipelineId,
   type ProductRow,
   type QueryId,
@@ -258,3 +266,51 @@ export function parseCorpus(
 }
 
 export const corpus: Corpus = parseCorpus(corpusJson, questionsJson, answersJson, webJson, queriesJson, agentJson)
+
+export function parseGraphSource(raw: unknown, documents: ReadonlyMap<DocId, Document>): GraphSource {
+  const r = record(raw, 'graph')
+  const entities = byId(
+    list(r.entities, 'graph.entities').map((raw, i): Entity => {
+      const path = `graph.entities[${i}]`
+      const e = record(raw, path)
+      return {
+        id: str(e.id, `${path}.id`) as EntityId,
+        name: str(e.name, `${path}.name`),
+        type: oneOf(e.type, ENTITY_TYPES, `${path}.type`),
+        aliases: strings(e.aliases, `${path}.aliases`),
+      }
+    }),
+    'graph.entities',
+  )
+  const entity = (value: unknown, path: string) => {
+    const id = str(value, path) as EntityId
+    if (!entities.has(id)) fail(path, `unknown entity ${id}`)
+    return id
+  }
+  const relations = list(r.relations, 'graph.relations').map((raw, i): Relation => {
+    const path = `graph.relations[${i}]`
+    const rel = record(raw, path)
+    return {
+      source: entity(rel.source, `${path}.source`),
+      target: entity(rel.target, `${path}.target`),
+      label: str(rel.label, `${path}.label`),
+      evidence: parseSpan(rel.evidence, `${path}.evidence`, documents),
+    }
+  })
+  const reports = byId(
+    list(r.reports, 'graph.reports').map((raw, i): CommunityReport => {
+      const path = `graph.reports[${i}]`
+      const rep = record(raw, path)
+      return {
+        id: str(rep.id, `${path}.id`) as ReportId,
+        members: list(rep.members, `${path}.members`).map((m, j) => entity(m, `${path}.members[${j}]`)),
+        title: str(rep.title, `${path}.title`),
+        text: str(rep.text, `${path}.text`),
+      }
+    }),
+    'graph.reports',
+  )
+  return { entities, relations, reports }
+}
+
+export const graphSource: GraphSource = parseGraphSource(graphJson, corpus.documents)

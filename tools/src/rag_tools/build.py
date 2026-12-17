@@ -29,6 +29,7 @@ from rag_tools.corpus import (
     load_questions,
     load_web,
 )
+from rag_tools.graph import RESOLUTIONS, GraphSource, index_graph, load_graph
 from rag_tools.models import EMBEDDING_MODEL, EMBEDDING_REVISION, RERANKER_MODEL, RERANKER_REVISION, Embedder, Reranker
 from rag_tools.projection import Pca2d, fit_pca_2d
 from rag_tools.strips import MIN_CHARS, strip_spans
@@ -108,6 +109,24 @@ def build_strip_scores(
     }
 
 
+def build_graph(
+    source: GraphSource, chunks: list[dict], questions: list[Question], embedder: Embedder, reranker: Reranker
+) -> dict:
+    """The merged graph, its communities and layout, plus an e5 vector per entity name (a batch of its own, so no
+    other vector moves) and the reranker's score of every (question, community report) pair, which stands in for the
+    0-100 importance an LLM would give each report in global search."""
+    graph = index_graph(source, chunks, XY_DECIMALS)
+    vectors = embedder.passages([e.name for e in source.entities])
+    for row, vector in zip(graph["entities"], vectors, strict=True):
+        row["vector"] = _round(vector, VECTOR_DECIMALS)
+    texts = [f"{r.title}\n{r.text}" for r in source.reports]
+    graph["reportScores"] = {
+        q.id: {r.id: round(s, SCORE_DECIMALS) for r, s in zip(source.reports, reranker.scores(q.text, texts), strict=True)}
+        for q in questions
+    }
+    return graph
+
+
 def build_answer_tokens(answers: list[Answer]) -> dict[str, list[str]]:
     return {a.id: display_tokens(a.text) for a in answers}
 
@@ -118,6 +137,7 @@ def build() -> dict:
     pages, _ = load_web(docs)
     answers = load_answers(docs, questions, web=pages)
     generated = load_generated_queries(questions)
+    graph_source = load_graph(docs)
     embedder = Embedder()
     chunks, projections = build_chunks(docs, embedder)
     # One batch per kind of query: padding within a batch moves the last digit of a vector, so adding an agent query
@@ -130,6 +150,7 @@ def build() -> dict:
     strips = build_strips(docs, chunks["M"], pages)
     texts = {c["id"]: d.text for d in docs for c in chunks["M"] if c["docId"] == d.id} | {p.id: p.text for p in pages}
     strip_scores = build_strip_scores(questions, strips, texts, reranker)
+    graph = build_graph(graph_source, chunks["M"], questions, embedder, reranker)
     manifest = {
         "embeddingModel": EMBEDDING_MODEL,
         "rerankerModel": RERANKER_MODEL,
@@ -141,6 +162,11 @@ def build() -> dict:
         "answerTokens": "pythainlp newmm with whitespace kept, joined back they equal the answer text",
         "chunkParams": {size: {"size": p.size, "overlap": p.overlap} for size, p in CHUNK_PARAMS.items()},
         "versions": {pkg: version(pkg) for pkg in ("sentence-transformers", "transformers", "torch", "pythainlp")},
+        "graph": (
+            f"hand-written extraction (graph.json) merged per entity pair; Leiden seed 42 at resolutions {list(RESOLUTIONS)}; "
+            "igraph Fruchterman-Reingold seed 42; entity vectors embed the name as a passage; "
+            "reportScores: the reranker on (question, report title and text)"
+        ),
     }
     answer_tokens = build_answer_tokens(answers)
     return {
@@ -151,6 +177,7 @@ def build() -> dict:
         "strips": strips,
         "stripScores": strip_scores,
         "answerTokens": answer_tokens,
+        "graph": graph,
     }
 
 

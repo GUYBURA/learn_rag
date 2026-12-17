@@ -147,7 +147,45 @@ export type Strip = {
   text: string
 }
 
+export type EntityId = Brand<string, 'EntityId'>
+export type ReportId = Brand<string, 'ReportId'>
+
+export const ENTITY_TYPES = ['product', 'part', 'error-code', 'company', 'place', 'service-center', 'ticket', 'concept'] as const
+export type EntityType = (typeof ENTITY_TYPES)[number]
+
+// Graph RAG's extraction, written by hand in data/source/graph.json as a stand-in for an LLM reading each M chunk.
+export type Entity = { id: EntityId; name: string; type: EntityType; aliases: readonly string[] }
+export type Relation = { source: EntityId; target: EntityId; label: string; evidence: Span }
+// Written for one community after seeing the real partition; `members` is that community, sorted.
+export type CommunityReport = { id: ReportId; members: readonly EntityId[]; title: string; text: string }
+export type GraphSource = {
+  entities: ReadonlyMap<EntityId, Entity> // in order of first appearance
+  relations: readonly Relation[] // in extraction order
+  reports: ReadonlyMap<ReportId, CommunityReport>
+}
+
+export type GraphEntity = Entity & {
+  degree: number // distinct neighbours after merging
+  xy: Point2d // igraph layout with a fixed seed, in [0, 1]
+  vector: readonly number[] // multilingual-e5-small of the name as a passage, normalized
+}
+export type ExtractedRelation = Relation & { chunkId: ChunkId } // the M chunk whose extraction found it
+export type GraphEdge = { source: EntityId; target: EntityId; weight: number } // relations between one pair, merged
+export type Community = { id: string; members: readonly EntityId[]; reportId: ReportId }
+export type CommunityLevel = { resolution: number; communities: readonly Community[] }
+
+export type GraphFixtures = {
+  entities: ReadonlyMap<EntityId, GraphEntity>
+  relations: readonly ExtractedRelation[]
+  edges: readonly GraphEdge[]
+  levels: readonly CommunityLevel[] // Leiden, coarse then fine
+  reports: ReadonlyMap<ReportId, CommunityReport>
+  // bge-reranker-v2-m3 relevance in [0, 1] of every (question, report) pair: global search's importance score
+  reportScores: ReadonlyMap<QueryId, ReadonlyMap<ReportId, number>>
+}
+
 export type Fixtures = Corpus & {
+  graph: GraphFixtures
   embeddingModel: string
   rerankerModel: string
   chunkParams: Readonly<Record<ChunkSize, ChunkParams>>

@@ -18,8 +18,12 @@ def locate(text: str, quote: str) -> int:
     return first
 
 
-# file name -> (list key, span keys inside each item)
-SPAN_FILES = {"questions.json": ("questions", ("gold", "decoy")), "answers.json": ("answers", ("requiresEvidence",))}
+# file name -> (list key, span keys inside each item); a key holds a list of spans or one span
+SPAN_FILES = {
+    "questions.json": ("questions", ("gold", "decoy")),
+    "answers.json": ("answers", ("requiresEvidence",)),
+    "graph.json": ("relations", ("evidence",)),
+}
 
 
 def main() -> None:
@@ -30,7 +34,8 @@ def main() -> None:
         path = SOURCE_DIR / name
         raw = json.loads(path.read_text(encoding="utf-8"))
         for item in raw[list_key]:
-            for span in (s for key in span_keys for s in item.get(key, [])):
+            values = [item[key] for key in span_keys if key in item]
+            for span in (s for v in values for s in ([v] if isinstance(v, dict) else v)):
                 start = locate(docs[span["docId"]], span["quote"])
                 span["start"] = start
                 span["end"] = start + len(span["quote"])

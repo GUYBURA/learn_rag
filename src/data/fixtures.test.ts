@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import fixturesJson from './generated/fixtures.json'
-import { UnknownQueryError, fixtures, getQuery, getRerankScores, getSearchResults, getStripScore, getStrips, parseFixtures } from './fixtures'
+import {
+  UnknownQueryError,
+  fixtures,
+  getQuery,
+  getReportScore,
+  getRerankScores,
+  getSearchResults,
+  getStripScore,
+  getStrips,
+  parseFixtures,
+} from './fixtures'
 import { DataError } from './parse'
 import agentJson from './source/agent.json'
 import answersJson from './source/answers.json'
@@ -126,6 +136,21 @@ describe('fixtures boundary', () => {
     for (const q of corpus.questions.keys()) {
       for (const source of sources) for (const s of getStrips(fixtures, source)) expect(getStripScore(fixtures, q, s.id)).toBeGreaterThanOrEqual(0)
     }
+  })
+
+  it('joins the graph to graph.json: every community has its report, every report a score, and a moved relation is stale', () => {
+    for (const level of fixtures.graph.levels) {
+      expect(level.communities.flatMap((c) => c.members).length).toBe(fixtures.graph.entities.size)
+      for (const c of level.communities) expect(fixtures.graph.reports.get(c.reportId)?.members).toEqual(c.members)
+    }
+    for (const q of corpus.questions.keys()) {
+      for (const id of fixtures.graph.reports.keys()) expect(getReportScore(fixtures, q, id)).toBeGreaterThanOrEqual(0)
+    }
+    const stale = structuredClone(fixturesJson) as { graph: { relations: { chunkId: string }[] } }
+    const first = stale.graph.relations[0]
+    if (!first) throw new Error('no relations')
+    first.chunkId = 'M:faq:0'
+    expect(() => parseFixtures(stale, corpus)).toThrow(/stale/)
   })
 
   it('fails loudly when a strip no longer fits its source (stale fixtures)', () => {
