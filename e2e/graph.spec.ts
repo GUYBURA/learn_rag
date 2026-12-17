@@ -147,6 +147,25 @@ test('at 360px every step of both modes fits without horizontal scrolling', asyn
   }
 })
 
+// A source chunk travels from the context scene into the prompt by layoutId. On its way it must not widen the page.
+for (const width of [360, 1440]) {
+  test(`at ${width}px a chunk travelling into the local prompt never widens the page`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await openWithFrozenClock(page, '/rag/graph?q=multi-hop&mode=local')
+    // Fast, as a learner holding the key; only the last press, context to prompt, animates.
+    const index = PATHS.local.findIndex(([s]) => s === 'prompt')
+    for (let i = 0; i < index; i++) await page.keyboard.press('ArrowRight')
+    await expect(heading(page)).toHaveText(title('local', 'prompt'))
+    // One sample per animation frame on the fake clock, through the whole transition.
+    const overflow: number[] = []
+    for (let frame = 0; frame < 120; frame++) {
+      overflow.push(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+      await page.clock.runFor(16)
+    }
+    expect(Math.max(...overflow), `overflow per frame: ${overflow.join(' ')}`).toBe(0)
+  })
+}
+
 test('reduced motion keeps the content of every step', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/rag/graph?q=themes&mode=global')

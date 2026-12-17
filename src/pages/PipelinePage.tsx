@@ -175,7 +175,8 @@ export function PipelinePage({ pipeline, title, flow, trace, content: byStep, q,
             </div>
           </section>
 
-          <section ref={scene} aria-labelledby="scene-heading" data-testid="scene" className="min-w-0 scroll-mt-3">
+          {/* clip, not hidden: a chunk travelling in by layoutId must not widen the page, and clip keeps no scroll box */}
+          <section ref={scene} aria-labelledby="scene-heading" data-testid="scene" className="min-w-0 scroll-mt-3 overflow-x-clip">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2 id="scene-heading" className="text-[17px] font-semibold">
                 {state.index + 1}. {content.title}
