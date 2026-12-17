@@ -7,6 +7,7 @@ import type { Action, PayloadKind, PayloadOf, Trace } from '../engine/types'
 import { agentic, ITERATIONS_RANGE } from '../pipelines/agentic'
 import { corrective, DEFAULT_THRESHOLDS, STRIP_FILTER } from '../pipelines/corrective'
 import { chooseAnswer, CONTEXT_CHUNKS, PROMPT_INSTRUCTION, type Passage } from '../pipelines/generate'
+import { graph, LEVELS as GRAPH_LEVELS, MODES as GRAPH_MODES, type Level, type Mode } from '../pipelines/graph'
 import { hybrid, PER_RETRIEVER_RANGE, RRF_K_RANGE } from '../pipelines/hybrid'
 import { naive } from '../pipelines/naive'
 import { cosine } from '../retrieval/cosine'
@@ -375,6 +376,81 @@ describe('lesson: Agentic (the agent chooses its next step, at the cost of more 
   })
 })
 
+// Graph at every mode and level. Each row is what the learner sees on /rag/graph with those controls.
+describe('lesson: Graph (indexing joins documents into communities; global search reads every report)', () => {
+  const step = <K extends PayloadKind>(t: Trace, id: string, kind: K): PayloadOf<K> => {
+    const p = t.steps.find((s) => s.id === id)?.payload
+    if (p?.kind !== kind) throw new Error(`step ${id} has no ${kind} payload`)
+    return p as PayloadOf<K>
+  }
+  const run = (q: string, mode: Mode, level: Level) => graph.run(q, { mode, level }, fixtures)
+  const answerId = (t: Trace) => {
+    const a = step(t, 'generate', 'answer')
+    return fixtures.answers.get(t.queryId as QueryId)?.find((x) => x.text === a.tokens.join(''))?.id
+  }
+
+  // [question, mode, level, answer the learner sees]
+  const table: [string, Mode, Level, string][] = [
+    ['battery', 'local', 0, 'battery-fallback'],
+    ['battery', 'local', 1, 'battery-fallback'],
+    ['battery', 'global', 0, 'battery-fallback'],
+    ['battery', 'global', 1, 'battery-fallback'],
+    ['error-code', 'local', 0, 'error-code-e42'],
+    ['error-code', 'local', 1, 'error-code-e42'],
+    ['error-code', 'global', 0, 'error-code-graph-summary'],
+    ['error-code', 'global', 1, 'error-code-graph-summary'],
+    ['not-in-corpus', 'local', 0, 'not-in-corpus-fallback'],
+    ['not-in-corpus', 'local', 1, 'not-in-corpus-fallback'],
+    ['not-in-corpus', 'global', 0, 'not-in-corpus-fallback'],
+    ['not-in-corpus', 'global', 1, 'not-in-corpus-fallback'],
+    ['multi-hop', 'local', 0, 'multi-hop-both-documents'],
+    ['multi-hop', 'local', 1, 'multi-hop-both-documents'],
+    ['multi-hop', 'global', 0, 'multi-hop-both-documents'],
+    ['multi-hop', 'global', 1, 'multi-hop-both-documents'],
+    ['themes', 'local', 0, 'themes-graph-battery'],
+    ['themes', 'local', 1, 'themes-graph-brush'],
+    ['themes', 'global', 0, 'themes-all-months'],
+    ['themes', 'global', 1, 'themes-all-months'],
+  ]
+  it('covers every question at every mode and level', () => {
+    expect(table.length).toBe(fixtures.questions.size * GRAPH_MODES.length * GRAPH_LEVELS.length)
+  })
+  it.each(table)('%s, %s search at level %i, answers with %s', (q, mode, level, answer) => {
+    expect(answerId(run(q, mode, level))).toBe(answer)
+  })
+
+  it('multi-hop: entity match starts from FJ-700 and its battery, and the local context holds both gold spans Naive cannot', () => {
+    const q = question('multi-hop')
+    const t = graph.run(q.id, graph.defaultParams, fixtures)
+    const seeds = step(t, 'expand', 'graph-walk').seeds
+    log('graph multi-hop seeds', { seeds })
+    expect(seeds.slice(0, 2)).toEqual(['fj-700', 'battery-700'])
+    expect(step(t, 'generate', 'answer').gold.every((g) => g.inContext)).toBe(true)
+    expect(step(naive.run(q.id, naive.defaultParams, fixtures), 'generate', 'answer').gold.every((g) => g.inContext)).toBe(false)
+    // The province comes from the community report: Leiden put the supplier and its province in FJ-700's community.
+    const report = step(t, 'prompt', 'prompt').parts.find((p) => p.kind === 'report' && fixtures.graph.reports.get(p.id as never)?.members.includes('rayong' as never))
+    expect(report?.kind === 'report' && report.text).toContain('จังหวัดระยอง')
+    expect(q.text).not.toContain('วารีเซลล์')
+  })
+
+  it('themes: global search answers correctly at both levels, where Naive at its defaults cannot', () => {
+    for (const level of GRAPH_LEVELS) expect(step(run('themes', 'global', level), 'generate', 'answer').verdict).toBe('correct')
+    expect(step(naive.run('themes', naive.defaultParams, fixtures), 'generate', 'answer').verdict).not.toBe('correct')
+  })
+
+  it('themes: the reduce takes ticket counts from report text, not from the importance order', () => {
+    const t = run('themes', 'global', 0)
+    const reduce = step(t, 'reduce', 'report-reduce')
+    log('graph themes reduce', { partials: reduce.partials.map((p) => [p.id, p.score]) })
+    // The reranker rates the app report above the brush report, yet the answer puts brush (5 tickets) first.
+    expect(reduce.partials.map((p) => p.id).slice(0, 2)).toEqual(['app-connection', 'fj500-brush'])
+    const text = step(t, 'generate', 'answer').tokens.join('')
+    expect(text.indexOf('แปรงหลัก')).toBeLessThan(text.indexOf('แอป'))
+    // Scores this small are why the filter keeps the best few rather than cutting at a fixed score.
+    expect(Math.max(...reduce.partials.map((p) => p.score))).toBeLessThan(0.01)
+  })
+})
+
 describe('scripted answers stay honest at every setting', () => {
   // Every trace a learner can reach, per question: Naive at every chunk size and top-k, Hybrid at every control
   // value, Corrective at every pair of thresholds.
@@ -393,7 +469,14 @@ describe('scripted answers stay honest at every setting', () => {
     for (let maxIterations = ITERATIONS_RANGE.min; maxIterations <= ITERATIONS_RANGE.max; maxIterations++) {
       yield [`agentic max ${maxIterations}`, agentic.run(q, { maxIterations }, fixtures)]
     }
+    for (const mode of GRAPH_MODES) for (const level of GRAPH_LEVELS) yield [`graph ${mode} ${level}`, graph.run(q, { mode, level }, fixtures)]
   }
+
+  // The tickets of each repeated issue, by where their gold span starts.
+  const issue = (keys: string[]) => (spans: readonly Span[]) => spans.filter((s) => keys.includes(`${s.docId}:${s.start}`)).length
+  const brush = issue(['tickets-jan:118', 'tickets-jan:469', 'tickets-feb:588', 'tickets-mar:88', 'tickets-apr:220'])
+  const app = issue(['tickets-jan:211', 'tickets-feb:294', 'tickets-mar:422', 'tickets-apr:359'])
+  const battery = issue(['tickets-feb:103', 'tickets-mar:540', 'tickets-apr:509'])
 
   // Notes that say how much of the corpus the LLM saw, checked against the gold spans really in the prompt.
   // themes-one-ticket once showed for Naive S top-6 to top-8 with two tickets in the prompt.
@@ -407,6 +490,9 @@ describe('scripted answers stay honest at every setting', () => {
     'themes-agent-2': (spans) => spans.length === 4 && spans.every((s) => ['tickets-jan', 'tickets-mar'].includes(s.docId)),
     'themes-agent-3': (spans) => spans.length === 5 && spans.every((s) => s.docId !== 'tickets-feb' && s.docId !== 'tickets-apr'),
     'themes-agent-4': (spans) => spans.length === 7 && spans.every((s) => s.docId !== 'tickets-feb'),
+    // Graph local's answers say which issues the context held, and how many of their tickets.
+    'themes-graph-battery': (spans) => battery(spans) === 3 && brush(spans) === 2 && app(spans) === 0,
+    'themes-graph-brush': (spans) => brush(spans) === 5 && app(spans) === 0 && battery(spans) === 0,
   }
 
   // A fallback note says nothing in the context answers the question. That must be true wherever it shows, or the

@@ -4,21 +4,22 @@ import { expandRelations, fitCount, rankCommunities, rankSources } from './graph
 // a - b - x, a - y, b - y, c - z, y - z. Seeds a and b: y links to both seeds, x to one, z to none.
 const rel = (source: string, target: string, chunkId: string) => ({ source, target, chunkId })
 const relations = [rel('a', 'x', 'c1'), rel('a', 'b', 'c2'), rel('c', 'z', 'c3'), rel('a', 'y', 'c2'), rel('y', 'b', 'c4'), rel('y', 'z', 'c4'), rel('b', 'x', 'c1')]
-const ends = (rs: { source: string; target: string }[]) => rs.map((r) => `${r.source}-${r.target}`)
+const ends = (rs: { item: { source: string; target: string }; seedLinks: number | null }[]) =>
+  rs.map((r) => `${r.item.source}-${r.item.target}:${r.seedLinks}`)
 
 describe('expandRelations', () => {
   it('puts relations between seeds first, then relations out to the entities linking more seeds', () => {
     // inside: a-b. outside: a-x (x links 2 seeds: a, b), a-y (y: a, b), y-b, b-x; x and y tie at 2, so input order.
-    expect(ends(expandRelations(['a', 'b'], relations))).toEqual(['a-b', 'a-x', 'a-y', 'y-b', 'b-x'])
+    expect(ends(expandRelations(['a', 'b'], relations))).toEqual(['a-b:null', 'a-x:2', 'a-y:2', 'y-b:2', 'b-x:2'])
   })
 
   it('ranks an outside entity linking two seeds above one linking a single seed', () => {
     // seeds a, z. outside: a-x (x: 1), a-b (b: 1), a-y (y: a, z = 2), c-z (c: 1), y-z (y: 2)
-    expect(ends(expandRelations(['a', 'z'], relations))).toEqual(['a-y', 'y-z', 'a-x', 'a-b', 'c-z'])
+    expect(ends(expandRelations(['a', 'z'], relations))).toEqual(['a-y:2', 'y-z:2', 'a-x:1', 'a-b:1', 'c-z:1'])
   })
 
   it('leaves out relations that touch no seed', () => {
-    expect(ends(expandRelations(['c'], relations))).toEqual(['c-z'])
+    expect(ends(expandRelations(['c'], relations))).toEqual(['c-z:1'])
   })
 })
 

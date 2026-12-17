@@ -77,6 +77,25 @@ export function PromptScene({ payload, animate, speed }: SceneProps<'prompt'>) {
               </motion.section>
             )
           }
+          if (part.kind === 'report' || part.kind === 'relation') {
+            // Graph RAG's context: written by the LLM at indexing (a community report, or a relation it extracted)
+            return (
+              <motion.section
+                key={part.id}
+                transition={{ opacity: { delay: secs(i * 0.15), duration: secs(0.3) } }}
+                initial={fade ? { opacity: 0 } : false}
+                animate={{ opacity: 1 }}
+                data-graph={part.id}
+                className="rounded-md border border-line border-l-4 border-l-llm bg-white px-3 py-2"
+              >
+                <h3 className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
+                  <TypeTag type="llm">[{part.number}]</TypeTag>
+                  <span className="font-semibold">{part.kind === 'report' ? part.title : `${part.source} → ${part.target}`}</span>
+                </h3>
+                <p className="text-[15px] leading-[1.75]">{part.kind === 'report' ? part.text : part.label}</p>
+              </motion.section>
+            )
+          }
           if (part.kind === 'question') {
             return (
               <motion.div

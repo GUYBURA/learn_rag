@@ -23,6 +23,7 @@ import {
   type EntityId,
   type GeneratedQuery,
   type GraphSource,
+  type PartialAnswer,
   type Relation,
   type ReportId,
   type PipelineId,
@@ -267,7 +268,7 @@ export function parseCorpus(
 
 export const corpus: Corpus = parseCorpus(corpusJson, questionsJson, answersJson, webJson, queriesJson, agentJson)
 
-export function parseGraphSource(raw: unknown, documents: ReadonlyMap<DocId, Document>): GraphSource {
+export function parseGraphSource(raw: unknown, { documents, questions }: Corpus): GraphSource {
   const r = record(raw, 'graph')
   const entities = byId(
     list(r.entities, 'graph.entities').map((raw, i): Entity => {
@@ -310,7 +311,24 @@ export function parseGraphSource(raw: unknown, documents: ReadonlyMap<DocId, Doc
     }),
     'graph.reports',
   )
-  return { entities, relations, reports }
+  const seen = new Set<string>()
+  const partials = (r.partials === undefined ? [] : list(r.partials, 'graph.partials')).map((raw, i): PartialAnswer => {
+    const path = `graph.partials[${i}]`
+    const p = record(raw, path)
+    const queryId = str(p.queryId, `${path}.queryId`) as QueryId
+    const reportId = str(p.reportId, `${path}.reportId`) as ReportId
+    if (!questions.has(queryId)) fail(`${path}.queryId`, `unknown question ${queryId}`)
+    if (!reports.has(reportId)) fail(`${path}.reportId`, `unknown report ${reportId}`)
+    if (seen.has(`${queryId}/${reportId}`)) fail(path, `two partial answers for ${queryId} and ${reportId}`)
+    seen.add(`${queryId}/${reportId}`)
+    return {
+      queryId,
+      reportId,
+      text: str(p.text, `${path}.text`),
+      requiresEvidence: list(p.requiresEvidence, `${path}.requiresEvidence`).map((s, j) => parseSpan(s, `${path}.requiresEvidence[${j}]`, documents)),
+    }
+  })
+  return { entities, relations, reports, partials }
 }
 
-export const graphSource: GraphSource = parseGraphSource(graphJson, corpus.documents)
+export const graphSource: GraphSource = parseGraphSource(graphJson, corpus)

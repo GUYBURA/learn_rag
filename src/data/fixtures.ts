@@ -127,7 +127,7 @@ function parseGraph(raw: unknown, src: Corpus, graph: GraphSource, chunksM: read
     const t = record(scoresRaw[id], `fixtures.graph.reportScores.${id}`)
     reportScores.set(id, new Map([...graph.reports.keys()].map((rid) => [rid, num(t[rid], `fixtures.graph.reportScores.${id}.${rid}`)] as const)))
   }
-  return { entities, relations, edges, levels, reports: graph.reports, reportScores }
+  return { entities, relations, edges, levels, reports: graph.reports, partials: graph.partials, reportScores }
 }
 
 export function parseFixtures(raw: unknown, src: Corpus, graph: GraphSource = graphSource): Fixtures {

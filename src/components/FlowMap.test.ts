@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { agentic } from '../pipelines/agentic'
 import { corrective } from '../pipelines/corrective'
+import { graph } from '../pipelines/graph'
 import { hybrid } from '../pipelines/hybrid'
 import { naive } from '../pipelines/naive'
 import { flowSegments, type Segment } from './FlowMap'
@@ -37,6 +38,17 @@ describe('flowSegments', () => {
     expect(shape(flowSegments(agentic.flow, 'Query'))).toEqual([
       { loop: ['think', 'act', 'observe', 'judge'], again: 'ยังไม่พอ', exit: 'พอแล้ว หรือครบรอบ' },
       'prompt',
+      'generate',
+    ])
+  })
+
+  it("lays Graph RAG's local and global search side by side, joining at generate", () => {
+    expect(shape(flowSegments(graph.flow, 'Indexing'))).toEqual(['chunks', 'extract', 'merge', 'communities', 'reports'])
+    expect(shape(flowSegments(graph.flow, 'Query'))).toEqual([
+      [
+        ['match', 'expand', 'context', 'prompt'],
+        ['map', 'filter', 'reduce'],
+      ],
       'generate',
     ])
   })

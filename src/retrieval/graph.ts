@@ -11,7 +11,8 @@ const touches = (r: Link, id: string) => r.source === id || r.target === id
 
 // The relations around the seed entities, in GraphRAG's order: relations between two seeds first, then relations
 // from a seed to an entity outside, those whose outside entity links to more seeds first. Ties keep input order.
-export function expandRelations<R extends Link>(seeds: readonly string[], relations: readonly R[]): R[] {
+// seedLinks: how many seeds the outside entity links to; null for a relation between two seeds.
+export function expandRelations<R extends Link>(seeds: readonly string[], relations: readonly R[]): { item: R; seedLinks: number | null }[] {
   const seed = new Set(seeds)
   const inside = relations.filter((r) => seed.has(r.source) && seed.has(r.target))
   const outside = relations.filter((r) => seed.has(r.source) !== seed.has(r.target))
@@ -19,7 +20,7 @@ export function expandRelations<R extends Link>(seeds: readonly string[], relati
   const links = new Map<string, Set<string>>()
   for (const r of outside) links.set(other(r), (links.get(other(r)) ?? new Set()).add(seed.has(r.source) ? r.source : r.target))
   const seedsOf = (r: Link) => links.get(other(r))?.size ?? 0
-  return [...inside, ...rankByScore(outside, seedsOf).map((x) => x.item)]
+  return [...inside.map((item) => ({ item, seedLinks: null })), ...rankByScore(outside, seedsOf).map((x) => ({ item: x.item, seedLinks: x.score }))]
 }
 
 // Communities that hold a seed, the ones holding more seeds first; score is that count. Ties keep input order.

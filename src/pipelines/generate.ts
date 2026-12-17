@@ -59,6 +59,10 @@ export function promptText(parts: readonly PromptPart[]): string {
         return `[${p.number}] ${p.title} (${p.site})\n${p.text}`
       case 'product':
         return `[${p.number}] ${PRODUCT_TABLE}: ${p.product}\n${p.text}`
+      case 'report':
+        return `[${p.number}] ${p.title}\n${p.text}`
+      case 'relation':
+        return `[${p.number}] ${p.source} → ${p.target}: ${p.label}`
       case 'question':
         return `คำถาม: ${p.text}`
     }

@@ -16,6 +16,15 @@ export type PromptPart =
   | { kind: 'web'; id: string; number: number; title: string; site: string; text: string } // a web page, or a strip of one
   | { kind: 'product'; id: string; number: number; product: string; text: string } // a row of the product table
   | { kind: 'question'; text: string }
+  | { kind: 'report'; id: string; number: number; title: string; text: string } // a community report of Graph RAG
+  | { kind: 'relation'; id: string; number: number; source: string; target: string; label: string } // entity names
+
+// An entity of Graph RAG's graph, at the position tools/ laid it out (fixed seed, in [0, 1]).
+export type GraphNode = { id: string; name: string; type: string; xy: Point; degree: number }
+// Relations between one pair of entities, merged into one edge weighted by their count.
+export type GraphEdge = { source: string; target: string; weight: number }
+// A relation as the extraction wrote it: the M chunk it was read from, and the words of the document it rests on.
+export type GraphRelation = { id: string; source: string; target: string; label: string; chunkId: string; quote: string }
 
 export type RankRow = {
   id: string
@@ -114,7 +123,7 @@ export type StepPayload =
       cut: Cut | null // null: scored, nothing cut yet
       lexical?: Lexical // the query's terms, for a ranking that scores word matches
       reorder?: Reorder // this step may reorder the list it receives
-      unit?: 'chunk' | 'strip' // what a row is; chunk when unset
+      unit?: 'chunk' | 'strip' | 'entity' | 'report' // what a row is; chunk when unset
     }
   | {
       // CRAG's action trigger: every retrieved chunk's evaluator score against the two thresholds, and the action
@@ -192,6 +201,68 @@ export type StepPayload =
       gold: readonly EvidenceCheck[] // what a full answer needs
       llmCalls: number
       baseline?: { label: string; llmCalls: number } // another pipeline's calls for the same question, to compare
+    }
+  | {
+      // Graph RAG indexing. extract: an LLM reads each M chunk and writes the entities and relations it finds, so the
+      // graph grows chunk by chunk. merge: an entity found in several chunks is one node, and relations between one
+      // pair become one weighted edge.
+      kind: 'graph-build'
+      stage: 'extract' | 'merge'
+      chunks: readonly { id: string; docTitle: string }[] // every M chunk, in the order the extraction reads them
+      nodes: readonly GraphNode[]
+      relations: readonly GraphRelation[] // in extraction order
+      edges: readonly GraphEdge[]
+      llmCalls: number // extraction calls: one per chunk
+    }
+  | {
+      // Leiden communities at one level (detect); then one LLM call writes a report for each (report), which
+      // completes the cost of indexing, compared with Naive's.
+      kind: 'graph-communities'
+      stage: 'detect' | 'report'
+      level: number
+      resolution: number
+      nodes: readonly GraphNode[]
+      edges: readonly GraphEdge[]
+      communities: readonly { id: string; members: readonly string[]; report: { id: string; title: string; text: string } | null }[]
+      llmCalls: { extract: number; reports: number } // indexing calls so far; reports is 0 until the report stage
+      baseline: { label: string; llmCalls: number } // another pipeline's indexing calls
+    }
+  | {
+      // Local search, from the entities nearest the question out along their relations
+      kind: 'graph-walk'
+      nodes: readonly GraphNode[]
+      edges: readonly GraphEdge[]
+      seeds: readonly string[] // entity ids, in match order
+      // in the order they fill the context. seedLinks: how many seeds the far end links to; null between two seeds
+      relations: readonly (GraphRelation & { seedLinks: number | null })[]
+      communities: readonly { id: string; reportId: string; title: string; members: readonly string[]; seeds: number }[] // holding a seed, ranked
+      sources: readonly { id: string; docTitle: string; text: string }[] // chunks the seeds were extracted from, ranked
+    }
+  | {
+      // Local search's context: each part filled in order up to its share of the budget, in characters
+      kind: 'graph-context'
+      budget: number
+      parts: readonly {
+        part: 'report' | 'relation' | 'source'
+        budget: number
+        items: readonly { id: string; title: string; text: string; chars: number; kept: boolean }[]
+      }[]
+    }
+  | {
+      // Global search's map: every report of the level answers the question alone (one LLM call each), and gets an
+      // importance score. The score is the reranker's, standing in for the LLM's own rating.
+      kind: 'report-map'
+      level: number
+      metric: string
+      rows: readonly { id: string; title: string; text: string; partial: string; score: number }[] // in community order
+      llmCalls: number
+    }
+  | {
+      // Global search's reduce: the partial answers that passed the filter, most important first, and the question
+      kind: 'report-reduce'
+      partials: readonly { id: string; title: string; text: string; score: number }[]
+      question: string
+      chars: number
     }
 
 export type PayloadKind = StepPayload['kind']

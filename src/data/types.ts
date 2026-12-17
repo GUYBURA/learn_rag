@@ -158,10 +158,14 @@ export type Entity = { id: EntityId; name: string; type: EntityType; aliases: re
 export type Relation = { source: EntityId; target: EntityId; label: string; evidence: Span }
 // Written for one community after seeing the real partition; `members` is that community, sorted.
 export type CommunityReport = { id: ReportId; members: readonly EntityId[]; title: string; text: string }
+// Global search's map step for one question and one report: what the LLM would write from that report alone. Its
+// evidence is quoted by relations inside the report's community. A pair without one found nothing to answer with.
+export type PartialAnswer = { queryId: QueryId; reportId: ReportId; text: string; requiresEvidence: readonly Span[] }
 export type GraphSource = {
   entities: ReadonlyMap<EntityId, Entity> // in order of first appearance
   relations: readonly Relation[] // in extraction order
   reports: ReadonlyMap<ReportId, CommunityReport>
+  partials: readonly PartialAnswer[]
 }
 
 export type GraphEntity = Entity & {
@@ -180,6 +184,7 @@ export type GraphFixtures = {
   edges: readonly GraphEdge[]
   levels: readonly CommunityLevel[] // Leiden, coarse then fine
   reports: ReadonlyMap<ReportId, CommunityReport>
+  partials: readonly PartialAnswer[]
   // bge-reranker-v2-m3 relevance in [0, 1] of every (question, report) pair: global search's importance score
   reportScores: ReadonlyMap<QueryId, ReadonlyMap<ReportId, number>>
 }
