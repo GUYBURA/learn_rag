@@ -35,6 +35,8 @@ export type RankRow = {
   before?: number // rank in the list this ranking reorders
   matched?: readonly string[] // query terms found in the chunk, for a lexical ranking
   site?: string // set for a row from a web page
+  // Dropped before the ranking was cut, for this reason. Such rows come after every ranked row.
+  dropped?: string
 }
 
 // Where a ranking is cut: rows ranked below `k` go no further, nor do rows scoring under `min`, when set.

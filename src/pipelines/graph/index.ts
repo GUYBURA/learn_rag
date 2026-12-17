@@ -34,6 +34,8 @@ export const CONTEXT_SHARES = { report: 0.25, relation: 0.25, source: 0.5 } as c
 export const REDUCE_REPORTS = 3
 // A report's partial answer when it holds nothing toward the question, as GraphRAG's map step says.
 export const NO_PARTIAL = 'รายงานนี้ไม่มีข้อมูลที่ตอบคำถามนี้'
+// Why the filter drops such a report before ranking: GraphRAG's LLM scores it 0.
+const NO_DATA_REASON = 'คำตอบย่อยบอกว่าไม่มีข้อมูล จึงตัดก่อนเรียง'
 const NAIVE_INDEXING_CALLS = 0 // Naive embeds chunks; no LLM reads them
 
 export const INDEXING_STEP_IDS = ['chunks', 'extract', 'merge', 'communities', 'reports'] as const
@@ -259,12 +261,22 @@ function run(queryId: string, params: GraphParams, data: Fixtures): Trace {
     const partial = data.graph.partials.find((p) => p.queryId === query.id && p.reportId === report.id)
     return { report, partial, score: getReportScore(data, query.id, report.id) }
   })
-  const kept = rankByScore(rows, (r) => r.score).slice(0, REDUCE_REPORTS)
+  // GraphRAG drops map answers scored 0, those with nothing toward the question, before it sorts and cuts. Here that
+  // is a report with no partial answer. If none is left, GraphRAG skips the reduce call and says it has no data.
+  const answered = rankByScore(
+    rows.filter((r) => r.partial),
+    (r) => r.score,
+  )
+  const empty = rankByScore(
+    rows.filter((r) => !r.partial),
+    (r) => r.score,
+  )
+  const kept = answered.slice(0, REDUCE_REPORTS)
   const partialText = (r: (typeof rows)[number]) => r.partial?.text ?? NO_PARTIAL
   const context: Passage[] = kept.flatMap(({ item }) =>
     (item.partial?.requiresEvidence ?? []).map((s, i) => ({ id: `${item.report.id}:${i}`, docId: s.docId, start: s.start, end: s.end, text: s.quote })),
   )
-  const llmCalls = rows.length + 1 // one map call per report, then the reduce
+  const llmCalls = rows.length + (kept.length > 0 ? 1 : 0) // one map call per report, then the reduce
   const answer = generate('graph', queryId, context, data, llmCalls)
   const partials = kept.map(({ item }) => ({ id: item.report.id, title: item.report.title, text: partialText(item), score: item.score }))
   const metric = 'reranker relevance'
@@ -282,7 +294,17 @@ function run(queryId: string, params: GraphParams, data: Fixtures): Trace {
       metric,
       basis: 'cross-encoder',
       unit: 'report',
-      rows: rankByScore(rows, (r) => r.score).map((r) => ({ id: r.item.report.id, docTitle: r.item.report.title, text: partialText(r.item), score: r.score, rank: r.rank })),
+      rows: [
+        ...answered.map((r) => ({ id: r.item.report.id, docTitle: r.item.report.title, text: partialText(r.item), score: r.score, rank: r.rank })),
+        ...empty.map((r) => ({
+          id: r.item.report.id,
+          docTitle: r.item.report.title,
+          text: NO_PARTIAL,
+          score: r.score,
+          rank: answered.length + r.rank,
+          dropped: NO_DATA_REASON,
+        })),
+      ],
       cut: { k: REDUCE_REPORTS, param: 'reports', to: 'context' },
     }),
     step('reduce', 'live', 3500, {

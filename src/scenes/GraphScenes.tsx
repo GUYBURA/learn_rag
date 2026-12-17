@@ -722,7 +722,7 @@ export function ReportMapScene({ payload, animate, speed }: SceneProps<'report-m
 }
 
 // Global search's reduce: the partial answers that passed the filter, most important first, then the question, sent
-// to the LLM once more to become one answer.
+// to the LLM once more to become one answer. With none, GraphRAG makes no call and says it has no data.
 export function ReportReduceScene({ payload, animate, speed }: SceneProps<'report-reduce'>) {
   const { fade, secs } = useTempo(animate, speed)
   const layout = { duration: animate ? secs(0.5) : 0 }
@@ -730,8 +730,10 @@ export function ReportReduceScene({ payload, animate, speed }: SceneProps<'repor
     <div>
       <p className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-mute">
         <TypeTag type="llm">reduce</TypeTag>
-        <span>
-          คำตอบย่อย {payload.partials.length} ชิ้นกับคำถาม รวม {formatInt(payload.chars)} ตัวอักษร ส่งให้ LLM อีก 1 ครั้งเพื่อรวมเป็นคำตอบเดียว
+        <span data-testid="reduce-calls">
+          {payload.partials.length > 0
+            ? `คำตอบย่อย ${payload.partials.length} ชิ้นกับคำถาม รวม ${formatInt(payload.chars)} ตัวอักษร ส่งให้ LLM อีก 1 ครั้งเพื่อรวมเป็นคำตอบเดียว`
+            : 'ไม่มีคำตอบย่อยผ่านการกรองเลย GraphRAG จึงไม่เรียก LLM ตอน reduce และตอบว่าไม่มีข้อมูลที่ตอบคำถามนี้'}
         </span>
       </p>
       <div className="space-y-3 rounded-md border border-line bg-faint p-3 sm:p-4" data-testid="reduce">

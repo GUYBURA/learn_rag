@@ -103,9 +103,13 @@ describe('global search', () => {
         for (const r of map.rows) expect(r.score).toBe(fixtures.graph.reportScores.get(q as never)?.get(r.id as never))
         const filter = payload(t, 'filter', 'ranking')
         expect(filter.cut?.k).toBe(REDUCE_REPORTS)
+        // A report with nothing toward the question is dropped before the cut, as GraphRAG drops score-0 answers.
+        for (const r of filter.rows) expect(r.dropped !== undefined, r.id).toBe(r.text === NO_PARTIAL)
+        const answered = filter.rows.filter((r) => r.dropped === undefined)
         const reduce = payload(t, 'reduce', 'report-reduce')
-        expect(reduce.partials.map((p) => p.id)).toEqual(filter.rows.slice(0, REDUCE_REPORTS).map((r) => r.id))
-        expect(payload(t, 'generate', 'answer').llmCalls).toBe(communities.length + 1)
+        expect(reduce.partials.map((p) => p.id)).toEqual(answered.slice(0, REDUCE_REPORTS).map((r) => r.id))
+        // With no partial left, GraphRAG makes no reduce call.
+        expect(payload(t, 'generate', 'answer').llmCalls).toBe(communities.length + (answered.length > 0 ? 1 : 0))
       }
     }
   })
@@ -120,7 +124,8 @@ describe('global search', () => {
         expect(quotes.some((e) => e.docId === s.docId && e.start === s.start && e.end === s.end), `${p.queryId}/${p.reportId}: ${s.quote}`).toBe(true)
       }
     }
-    const map = payload(graph.run('not-in-corpus', { mode: 'global', level: 0 }, fixtures), 'map', 'report-map')
-    expect(map.rows.every((r) => r.partial === NO_PARTIAL)).toBe(true)
+    const t = graph.run('not-in-corpus', { mode: 'global', level: 0 }, fixtures)
+    expect(payload(t, 'map', 'report-map').rows.every((r) => r.partial === NO_PARTIAL)).toBe(true)
+    expect(payload(t, 'reduce', 'report-reduce').partials).toEqual([])
   })
 })

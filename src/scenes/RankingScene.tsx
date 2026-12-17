@@ -50,14 +50,18 @@ const UNIT_DESTINATION: Partial<Record<Unit, { band: string; kept: string }>> = 
 const UNIT_BASIS: Partial<Record<Unit, string>> = {
   entity: 'คะแนนคือ cosine ระหว่าง vector ของคำถามกับ vector ของแต่ละ entity คำนวณจาก vector เต็ม',
   report:
-    'reranker อ่านคำถามคู่กับ report ทีละคู่ คะแนนเป็นค่า 0 ถึง 1 คำนวณไว้ล่วงหน้า ใช้แทนคะแนนความสำคัญที่ LLM ให้ ตัดตามอันดับ ไม่ได้ตัดที่คะแนนตายตัว',
+    'reranker อ่านคำถามคู่กับ report ทีละคู่ คะแนนเป็นค่า 0 ถึง 1 คำนวณไว้ล่วงหน้า ใช้แทนคะแนนความสำคัญที่ LLM ให้ คำตอบย่อยที่บอกว่าไม่มีข้อมูลถูกตัดก่อนเรียง เหมือนที่ GraphRAG ตัดคำตอบที่ LLM ให้คะแนน 0 ที่เหลือตัดตามอันดับ ไม่ได้ตัดที่คะแนนตายตัว',
 }
 const PLURAL: Record<Unit, string> = { chunk: 'chunks', strip: 'strips', entity: 'entities', report: 'reports' }
 
 const cutRule = (cut: Cut) => `${cut.min ? `${cut.min.param} ${cut.min.value.toFixed(2)} และ ` : ''}${cut.param} = ${cut.k}`
-const isDropped = (cut: Cut | null, row: { score: number; rank: number }) => cut !== null && (row.rank > cut.k || (cut.min !== undefined && row.score < cut.min.value))
-function dropReason(cut: Cut, row: { score: number; rank: number }): string {
-  return cut.min && row.score < cut.min.value
+type Row = PayloadOf<'ranking'>['rows'][number]
+const isDropped = (cut: Cut | null, row: Row) =>
+  cut !== null && (row.dropped !== undefined || row.rank > cut.k || (cut.min !== undefined && row.score < cut.min.value))
+function dropReason(cut: Cut, row: Row): string {
+  return row.dropped
+    ? `ตัดออก: ${row.dropped}`
+    : cut.min && row.score < cut.min.value
     ? `ตัดออก: คะแนนต่ำกว่า ${cut.min.param} ${cut.min.value.toFixed(2)}`
     : `ตัดออก: อันดับ ${row.rank} เกิน ${cut.param} = ${cut.k}`
 }
@@ -92,8 +96,8 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
   const destination = cut && (UNIT_DESTINATION[unit] ?? DESTINATION[cut.to])
   const best = Math.max(...payload.rows.map((r) => r.score))
   const scoring = cut === null && reorder === undefined // bars grow only when the scores themselves are the news
-  // The band sits above the first dropped row. Rows are best first, and a row is dropped for its rank or its score,
-  // so every row after it is dropped too.
+  // The band sits above the first dropped row. Rows are best first, a row is dropped for its rank or its score, and
+  // rows dropped before the ranking come last, so every row after it is dropped too.
   const firstDropped = payload.rows.find((r) => isDropped(cut, r))?.id
   const droppedCount = payload.rows.filter((r) => isDropped(cut, r)).length
   // A reorder plays in place: rows land in the order they arrived in, then re-sort by the new scores. The first
@@ -176,7 +180,7 @@ export function RankingScene({ payload, animate, speed }: SceneProps<'ranking'>)
                 >
                   <div className="col-span-2 min-w-0 text-[14px] leading-[1.6] md:col-span-1">
                     <span className="block truncate">
-                      {settled ? row.rank : (row.before ?? row.rank)}.{' '}
+                      {row.dropped ? '–' : `${settled ? row.rank : (row.before ?? row.rank)}.`}{' '}
                       {row.site !== undefined && (
                         <>
                           <TypeIcon type="external" className="mr-1 inline align-[-1px]" />

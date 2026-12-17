@@ -41,6 +41,16 @@ describe('graph scenes', () => {
     }
   })
 
+  it('keep reports with nothing toward the question on screen in the filter, dropped with the reason', () => {
+    // error-code: only the LiDAR report answers, though others score higher than some kept reports would
+    const p = payload<'ranking'>(graph.run('error-code', { mode: 'global', level: 0 }, fixtures), 'filter')
+    const html = render(p)
+    const empty = p.rows.filter((r) => r.dropped !== undefined)
+    expect(empty.length).toBe(p.rows.length - 1)
+    expect(count(html, 'data-dropped=')).toBe(empty.length)
+    expect(text(html).split(`ตัดออก: ${empty[0]?.dropped}`).length - 1).toBe(empty.length)
+  })
+
   it('give the tiny report scores of themes a finer axis than the 0.05 grid, and say so', () => {
     const t = graph.run('themes', { mode: 'global', level: 0 }, fixtures)
     const p = payload<'ranking'>(t, 'filter')

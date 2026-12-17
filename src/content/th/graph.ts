@@ -139,13 +139,18 @@ export const graphContent: Record<GraphStepId, Explanation> = {
   }),
   filter: explanation({
     title: 'เรียงตามความสำคัญ',
-    what: `เรียงคำตอบย่อยตามคะแนน reranker แล้วเก็บ ${REDUCE_REPORTS} ฉบับบนสุดไว้ reduce`,
+    what: `ตัดคำตอบย่อยที่ไม่มีข้อมูลออกก่อน แบบที่ GraphRAG ตัดคำตอบคะแนน 0 แล้วเรียงที่เหลือตามคะแนน reranker เก็บ ${REDUCE_REPORTS} ฉบับบนสุดไว้ reduce`,
     why: 'reranker ถูกฝึกให้ดูว่าข้อความตอบคำถามตรง ๆ หรือไม่ report ที่สรุปเรื่องเดียวไม่ได้ตอบคำถามภาพรวมตรง ๆ คะแนนจึงอาจเล็กมาก และต่างกันหลายร้อยเท่าระหว่างคำถาม จึงเก็บตามอันดับแทนการตัดที่คะแนนคงที่',
     io: (p) => {
       const r = kind(p, 'ranking')
       const k = r.cut?.k ?? r.rows.length
-      const top = r.rows[0]?.score ?? 0
-      return { input: `${r.rows.length} คำตอบย่อยพร้อมคะแนน`, output: `เก็บ ${k} จาก ${r.rows.length} · คะแนนสูงสุด ${score(top)}` }
+      const ranked = r.rows.filter((row) => row.dropped === undefined)
+      const kept = ranked.filter((row) => row.rank <= k)
+      const top = kept[0] ? ` · คะแนนสูงสุด ${score(kept[0].score)}` : ''
+      return {
+        input: `${r.rows.length} คำตอบย่อยพร้อมคะแนน`,
+        output: `ไม่มีข้อมูล ${r.rows.length - ranked.length} · เก็บ ${kept.length} จาก ${r.rows.length}${top}`,
+      }
     },
   }),
   reduce: explanation({
@@ -154,7 +159,9 @@ export const graphContent: Record<GraphStepId, Explanation> = {
     why: 'LLM อ่านแค่คำตอบย่อยไม่กี่ข้อที่สรุปมาจาก report แทนการอ่านทุก chunk วิธีนี้จึงยังใช้ได้เมื่อคลังใหญ่ขึ้น ต่างจากการเพิ่ม top-k ของ Naive ที่ได้ผลเพราะคลังนี้เล็ก',
     io: (p) => {
       const r = kind(p, 'report-reduce')
-      return { input: `${r.partials.length} คำตอบย่อย และคำถาม`, output: `ข้อความยาว ${int(r.chars)} ตัวอักษร` }
+      return r.partials.length > 0
+        ? { input: `${r.partials.length} คำตอบย่อย และคำถาม`, output: `ข้อความยาว ${int(r.chars)} ตัวอักษร` }
+        : { input: 'ไม่มีคำตอบย่อยผ่านการกรอง', output: 'ไม่เรียก LLM ตอบว่าไม่มีข้อมูล' }
     },
   }),
   generate: explanation({
