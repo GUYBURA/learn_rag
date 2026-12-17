@@ -356,7 +356,7 @@ export function FlowMap({ flow, current, reached, onSelect, vertical = false, ro
                 {lanes.map((lane, i) => (
                   <li key={lane[0]?.id} className="flex min-w-0 flex-col px-[3px]">
                     {labels[i] && (
-                      <span className={`text-center text-[11.5px] leading-[19px] font-semibold ${off(lane[0]) ? 'text-[#8a93a6]' : 'text-accent'}`}>{labels[i]}</span>
+                      <span className={`text-center text-[11.5px] leading-[19px] font-semibold ${off(lane[0]) ? 'text-[#6b7385]' : 'text-accent'}`}>{labels[i]}</span>
                     )}
                     <ol className="flex flex-col">
                       {lane.map((node, j) => (
@@ -436,7 +436,7 @@ export function FlowMap({ flow, current, reached, onSelect, vertical = false, ro
                 {lanes.map((lane, i) => (
                   <li key={lane[0]?.id} className={`relative flex items-center ${labelled ? 'py-[19px]' : 'py-1'}`}>
                     {labels[i] && (
-                      <span className={`absolute top-0 left-1 text-[12px] leading-[19px] font-semibold whitespace-nowrap ${off(lane[0]) ? 'text-[#8a93a6]' : 'text-accent'}`}>
+                      <span className={`absolute top-0 left-1 text-[12px] leading-[19px] font-semibold whitespace-nowrap ${off(lane[0]) ? 'text-[#6b7385]' : 'text-accent'}`}>
                         {labels[i]}
                       </span>
                     )}

@@ -651,7 +651,7 @@ export function GraphContextScene({ payload, animate, speed }: SceneProps<'graph
                   key={r.id}
                   {...(part.part === 'source' && { layoutId: chunkLayoutId(r.id), layout: 'position' as const })}
                   initial={fade ? { opacity: 0 } : false}
-                  animate={{ opacity: r.kept ? 1 : 0.75 }}
+                  animate={{ opacity: r.kept ? 1 : 0.9 }}
                   transition={{ layout, opacity: { delay: r.at, duration: secs(0.25) } }}
                   data-item={r.id}
                   data-dropped={!r.kept || undefined}

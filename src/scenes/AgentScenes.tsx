@@ -52,7 +52,7 @@ export function AgentThinkScene({ payload, animate, speed }: SceneProps<'agent-t
               <motion.li
                 key={tool.name}
                 initial={fade ? { opacity: 1 } : false}
-                animate={{ opacity: chosen ? 1 : 0.6 }}
+                animate={{ opacity: chosen ? 1 : 0.9 }}
                 transition={{ delay: secs(1), duration: secs(0.4) }}
                 data-tool={tool.name}
                 data-chosen={chosen || undefined}
