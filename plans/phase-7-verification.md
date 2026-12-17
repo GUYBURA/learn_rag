@@ -6,10 +6,10 @@ Commands, last run:
 
 | Command | Result |
 |---|---|
-| `pnpm check` (typecheck, lint, unit) | 0 lint problems, 334 unit tests pass (15 test files) |
+| `pnpm check` (typecheck, lint, unit) | 0 lint problems, 335 unit tests pass (15 test files) |
 | `uv run --project tools pytest` | 53 passed |
-| `pnpm test:e2e` (3 workers, no retries) | 191 passed in 6.3 min, run after the last copy change |
-| `build-fixtures` rebuild | byte-identical on a second run; the copy edits left `fixtures.json` unchanged (no score or vector moved) |
+| `pnpm test:e2e` (3 workers, no retries) | 193 passed in 7.7 min, 0 failed, run after the ticket rename and the URL fix |
+| `build-fixtures` rebuild | rerun after every corpus edit and committed with it. The ticket rename moved scores; the lessons it touched are listed under "Corpus: ตั๋ว to ticket" |
 
 ## Non-negotiable rules
 
@@ -19,7 +19,8 @@ Commands, last run:
 | 2 | Badge every step by provenance | `PipelinePage` renders `ProvenanceBadge` for every step. New `src/pipelines/provenance.test.ts` pins the badge of every step id in every pipeline, across all five questions and both Hybrid rerank settings and both Graph modes, to where its data comes from (a step with an unknown id fails). e2e specs spot-check badge text on rendered pages. | The table is a judgment of where data comes from. One step mixes origins under one badge: Graph `map` is `scripted` (partial answers) but shows the reranker importance score (precomputed); the scene says so in words. |
 | 3 | No backend, keys or runtime LLM | `grep` of `src` finds no `fetch`, `XMLHttpRequest`, `WebSocket`, `process.env`, `import.meta.env` or API key. `a11y.spec.ts` asserts no request leaves the origin on load and that Anuphan loads from the same origin. The build is static (`dist/`). | The grep is a manual check, not a test; a future `fetch` would not fail CI. |
 | 4 | Picture is a pure function of (trace, step) | `engine/player.test.ts` (same actions give the same state; a rerun keeps the step id; animation only after a forward step of exactly one). Every pipeline has a mid-trace e2e: step there with the keys, open the URL fresh, compare the scene text and, for Naive, Hybrid, Corrective and Agentic, a pixel comparison. Each pipeline's `run()` has an "is pure" test. | The four Graph mid-trace tests compare text only, so they would not catch an animation that fails to finish. |
-| 5 | Animation represents a change in the data | `player.test.ts`: a scene animates only after a forward step of exactly one; every other arrival renders the end state. `reduced motion keeps the content of every step` passes on all five pipelines. | Not machine-checkable: whether each movement teaches something is a judgment. The owner needs to review the animations in a browser. One known flaw: stepping fast into Graph local `prompt` makes the page about 500 px too wide for about 0.5 s (a chunk travelling by `layoutId`); at rest it is 0. |
+| 5 | Animation represents a change in the data | `player.test.ts`: a scene animates only after a forward step of exactly one; every other arrival renders the end state. `reduced motion keeps the content of every step` passes on all five pipelines. | Not machine-checkable: whether each movement teaches something is a judgment. The owner needs to review the animations in a browser. |
+| 5a | (fixed) A travelling chunk must not widen the page | Stepping fast into Graph local `prompt` at 1440 px made the page up to 590 px too wide for about 25 frames while a chunk travelled by `layoutId`. The scene now has `overflow-x: clip`. `graph.spec.ts` steps there by keyboard under a fake clock and samples `scrollWidth - clientWidth` every 16 ms at 360 and 1440 px; it failed before the fix (590, 556, 524 ... 0) and passes after. | 360 px never showed the overflow; other scenes are covered only by the 360 px sweeps at rest. |
 
 ## Quality
 
@@ -44,14 +45,22 @@ Commands, last run:
 |---|---|
 | Every pipeline x every question, desktop and 360 px | done: `matrix.spec.ts` (60 tests) |
 | Every rule and Quality item with evidence | this file |
-| Read through all Thai copy; the owner approves | review written (`plans/thai-copy-review.md`); the 5 must-fix and the term unification applied; **owner approved the copy as it stands**; should-fix 12-25, the nits, and the Graph `filter` behaviour decision (item 20) are still undecided |
-| Find and fix the cause of flaky e2e | done: seven Chromes on a 15 W CPU blew fixed 5 s and 30 s budgets. Now 3 workers, a fake clock for animation waits, explicit timeouts. Five full runs in a row passed (191/191). The one flaky unit test (`graph/scenes.test.ts`, 2 s alone, over vitest's 5 s default under parallel load) now has a 30 s timeout. |
+| Read through all Thai copy; the owner approves | review written (`plans/thai-copy-review.md`); the 5 must-fix and the term unification applied; **owner approved the copy as it stands**; then, on the owner's go-ahead, should-fix 12-25 and the nits applied (`cc5d18c`; nits 13 and 14 skipped for their corpus cost), item 20 as the Graph filter fix below, and item 24 as the ticket rename |
+| Find and fix the cause of flaky e2e | done: seven Chromes on a 15 W CPU blew fixed 5 s and 30 s budgets. Now 3 workers, a fake clock for animation waits, explicit timeouts. Five full runs in a row passed (191/191). The one flaky unit test (`graph/scenes.test.ts`, 2 s alone, over vitest's 5 s default under parallel load) now has a 30 s timeout, and so does the every-setting answer sweep in `lessons.test.ts`. A real app race showed up later in `hybrid.spec` (a slider changed right after load was reset by the older URL write-backs, 2-3 fails in 6 repeats); fixed by building URL writes on the live URL, then 104/104 in 8 repeats. |
 | Split the bundle | done, small effect: lazy routes cut `/rag/naive` first load by about 14 kB gzip (2 %). The 1.1 MB `fixtures.json` and every scene are shared, so one 1.5 MB chunk remains and Vite still warns about it. |
 | Remove `/dev/player` | done; its Transport e2e coverage moved to `transport.spec.ts` on `/rag/naive` |
 
+## Graph global filter
+
+GraphRAG drops every map answer scored 0 before it sorts and cuts (`global_search/search.py`: `point["score"] > 0`). Our partial answers that say the report holds nothing relevant (`NO_PARTIAL`) are now dropped the same way, before the top-3 cut; the importance score is still the reranker on (question, report). The ranking scene keeps the dropped rows, faded, with the reason. When no partial is left, the reduce step makes no LLM call and answers that there is no data, as GraphRAG does with `allow_general_knowledge` off. `graph.test.ts` and `scenes.test.ts` pin this.
+
+Answers per (question, level) did not change: battery fallback, error-code `error-code-graph-summary`, not-in-corpus fallback, multi-hop `multi-hop-both-documents`, themes `themes-all-months`, at level 0 and 1. What changed: the partials that reach reduce (error-code 3 to 1, not-in-corpus 3 to 0) and not-in-corpus's LLM calls (10 to 9 at level 0, 12 to 11 at level 1).
+
+## Corpus: ตั๋ว to ticket
+
+Support tickets are called "ticket" everywhere (corpus, entities, reports, partials, answers, copy). The rename moved chunk cuts and scores, so wording was repaired, never a number or threshold: the ticket-log headings and lines are as long as before (every evidence span sits in the same S, M and L chunks), agent round 4 searches for FJ-300 batteries, three report texts are reworded, and Naive S top-1 on themes gets a new one-ticket answer for the January ticket it now retrieves. The Leiden partition is identical. Answers that moved: battery Naive S top-4 now falls back (its battery chunk is 5th), themes Naive S top-2 to top-5 see two tickets, themes Naive L top-6 already sees all four months. Every lesson test passes.
+
 ## Open items
 
-- Decisions on should-fix 12-25, the nits and Graph `filter` (the owner approved the Thai copy itself).
-- Graph local `prompt` step briefly overflows sideways when stepped fast (`overflow-x: clip` on the scene would fix it).
 - Cold load parses a 1.5 MB chunk before rendering; untested on a slow phone.
 - The `document` payload kind and `DocumentScene` are unused by the app since `/dev/player` went; `player.test.ts` still uses it as fixture data.
