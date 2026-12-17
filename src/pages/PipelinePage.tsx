@@ -44,13 +44,15 @@ type UrlValue = string | number
 
 // The URL holds the whole state. `read` turns the params into valid state, falling back to defaults; the defaults
 // are written back so a copied link always reproduces the exact picture.
+// Both read the live URL, not this render's params: a control changed before the write-back effect runs has already
+// replaced the URL, and a write-back from the older render would put the old value back.
 export function useUrlState<S extends Record<string, UrlValue>>(read: (params: URLSearchParams) => S) {
   const [params, setParams] = useSearchParams()
   const state = read(params)
   const update = (patch: Partial<S>) =>
     setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
+      () => {
+        const next = new URLSearchParams(window.location.search)
         for (const [key, value] of Object.entries(patch)) next.set(key, String(value))
         return next
       },
@@ -58,7 +60,7 @@ export function useUrlState<S extends Record<string, UrlValue>>(read: (params: U
     )
   const stale = Object.entries(state).some(([key, value]) => params.get(key) !== String(value))
   useEffect(() => {
-    if (stale) update(state)
+    if (stale) update(read(new URLSearchParams(window.location.search)))
   })
   return [state, update] as const
 }

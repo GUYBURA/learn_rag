@@ -22,12 +22,13 @@ export function usePlayer(steps: readonly Step[]) {
     return () => clearTimeout(timer)
   }, [state.status, state.speed, step])
 
-  // State -> URL. Replace, so stepping does not flood the history.
+  // State -> URL. Replace, so stepping does not flood the history. Built on the live URL, not this render's params,
+  // so a param a control wrote since this render is kept.
   useEffect(() => {
     setParams(
-      (prev) => {
-        if (prev.get('step') === step.id) return prev
-        const next = new URLSearchParams(prev)
+      () => {
+        const next = new URLSearchParams(window.location.search)
+        if (next.get('step') === step.id) return next
         next.set('step', step.id)
         return next
       },
