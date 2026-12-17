@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config'
 
 const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
-// The repo root keeps the original standalone guide at index.html, so the app's entry HTML lives in web/.
+// The app's entry HTML lives in web/. The earlier standalone guide is archived in archive/old-guide.html.
 export default defineConfig({
   root: fromRoot('./web'),
   publicDir: false,

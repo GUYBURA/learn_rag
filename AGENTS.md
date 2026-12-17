@@ -58,7 +58,8 @@ src/
   data/source/     # corpus, questions, scripted answers (written by hand)
   data/generated/  # output of tools/, never edit by hand
 tools/          # Python: chunk, tokenize, embed, rerank, PCA, communities
-web/            # Vite entry. The root index.html is an older standalone guide: do not replace it
+web/            # Vite entry
+archive/        # old-guide.html: the earlier standalone guide, kept for reference, never built or deployed
 ```
 
 ## Architecture: Pipeline → Trace → Player → Scene
@@ -212,7 +213,7 @@ Work one phase at a time. Stop for review at the end of each phase before starti
    - CI fails if generated files are out of date
    - CD: a preview deployment per pull request, and production only from the main branch after CI passes
 9. Deploy:
-   - decide what happens to the older guide in the root `index.html` before the first production deploy; ask the owner
+   - the older guide was archived to `archive/old-guide.html` (owner's decision); it is not deployed
    - check deep links (`/rag/hybrid?q=error-code&step=fuse-rrf`) and reloads on a preview URL first
    - go to production only when the owner says so, and know how to roll back
 
