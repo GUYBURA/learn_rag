@@ -6,7 +6,6 @@ import { ComparePage } from './pages/ComparePage'
 import { GraphPage } from './pages/GraphPage'
 import { HybridPage } from './pages/HybridPage'
 import { NaivePage } from './pages/NaivePage'
-import { PlayerDemoPage } from './pages/PlayerDemoPage'
 
 export function App() {
   return (
@@ -19,7 +18,6 @@ export function App() {
           <Route path="/rag/agentic" element={<AgenticPage />} />
           <Route path="/rag/graph" element={<GraphPage />} />
           <Route path="/rag/compare" element={<ComparePage />} />
-          <Route path="/dev/player" element={<PlayerDemoPage />} />
           <Route path="*" element={<Navigate to="/rag/naive" replace />} />
         </Routes>
       </BrowserRouter>
