@@ -143,15 +143,18 @@ test('the reported case: the RRF explanation never wraps inside บวก at des
 })
 
 // Corrective runs the three questions whose default thresholds take its three paths: every one of its scenes.
-const SWEEP: [string, string[]][] = [
+// Graph runs both search modes, whose query steps differ.
+const SWEEP: [pipeline: string, questions: string[], params?: string][] = [
   ['naive', ['battery', 'error-code', 'not-in-corpus', 'multi-hop', 'themes']],
   ['hybrid', ['battery', 'error-code', 'not-in-corpus', 'multi-hop', 'themes']],
   ['corrective', ['battery', 'error-code', 'not-in-corpus']],
   ['agentic', ['multi-hop', 'not-in-corpus']],
+  ['graph', ['multi-hop', 'themes'], 'mode=local&'],
+  ['graph', ['multi-hop', 'themes'], 'mode=global&'],
 ]
-for (const [pipeline, questions] of SWEEP) {
+for (const [pipeline, questions, params = ''] of SWEEP) {
   for (const q of questions) {
-    test(`${pipeline} / ${q}: every step wraps Thai only between words, at ${WIDTHS.join(', ')}px`, async ({ page }) => {
+    test(`${pipeline} ${params}/ ${q}: every step wraps Thai only between words, at ${WIDTHS.join(', ')}px`, async ({ page }) => {
       test.setTimeout(WIDTHS.length > 2 ? 900_000 : 240_000)
       const errors: string[] = []
       // The site has no favicon; any other console error fails, including Thai text that has no words.
@@ -181,8 +184,8 @@ for (const [pipeline, questions] of SWEEP) {
         total.examples.push(...m.examples.map((e) => `${label} ${e}`))
       }
 
-      for (const step of await stepIds(page, `/rag/${pipeline}?q=${q}`)) {
-        await page.goto(`/rag/${pipeline}?q=${q}&step=${step}`)
+      for (const step of await stepIds(page, `/rag/${pipeline}?${params}q=${q}`)) {
+        await page.goto(`/rag/${pipeline}?${params}q=${q}&step=${step}`)
         await expect(page.getByTestId('explain')).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
         expect(await page.evaluate(unwrappedThai), `Thai text outside a word span on ${step}`).toEqual([])
