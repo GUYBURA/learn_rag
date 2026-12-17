@@ -37,7 +37,7 @@ export const GLOSSARY = {
   dense: {
     term: 'dense',
     aliases: ['dense'],
-    text: 'การค้นด้วย embedding เรียกว่า dense เพราะ vector มีค่าในทุกช่อง มันเทียบความหมาย จึงเจอ chunk ที่ใช้คำต่างจากคำถามได้ แต่อาจสับสนคำที่ต้องตรงตัว เช่น E-42 กับ E-24',
+    text: 'การค้นด้วย embedding เรียกว่า dense เพราะ vector มีค่าทุกช่อง มันเทียบความหมาย จึงเจอ chunk ที่ใช้คำต่างกัน แต่ chunk ที่คล้ายคำถามอาจชนะ chunk ที่มีรหัสตรง เช่น FAQ ของ E-24 ชนะ E-42',
   },
   sparse: {
     term: 'sparse',
@@ -84,7 +84,7 @@ export const GLOSSARY = {
   context: {
     term: 'context',
     aliases: ['context'],
-    text: 'ข้อมูลที่ใส่ไว้ใน prompt ให้ LLM ใช้ตอบ ในเว็บนี้คือ chunk ที่ผ่าน top-k ถ้าหลักฐานไม่อยู่ใน context คำตอบก็อ้างหลักฐานนั้นไม่ได้',
+    text: 'ข้อมูลใน prompt ที่ LLM ใช้ตอบ ใน Naive และ Hybrid คือ chunk ที่ผ่าน top-k ส่วน pipeline อื่นอาจเป็น strip หน้าเว็บ แถวตารางสินค้า หรือ report หลักฐานที่ไม่อยู่ใน context คำตอบอ้างไม่ได้',
   },
   pca: {
     term: 'PCA',
@@ -171,7 +171,7 @@ export const GLOSSARY = {
   globalSearch: {
     term: 'global search',
     aliases: ['global search'],
-    text: 'การค้นของ Graph RAG ที่ถามทุก report ในระดับหนึ่งแบบ map-reduce เหมาะกับคำถามเรื่องภาพรวมของทั้งคลัง แต่เรียก LLM หนึ่งครั้งต่อ report ทุกครั้งที่ถาม',
+    text: 'การค้นของ Graph RAG ที่ถามทุก report ในระดับหนึ่งแบบ map-reduce เหมาะกับคำถามเรื่องภาพรวมของทั้งคลัง แต่ทุกครั้งที่ถามต้องเรียก LLM หลายครั้ง และจำนวนครั้งโตตามจำนวน report',
   },
 } as const satisfies Record<string, GlossaryEntry>
 

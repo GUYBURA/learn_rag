@@ -128,8 +128,8 @@ export const graphContent: Record<GraphStepId, Explanation> = {
   }),
   map: explanation({
     title: 'map: ทุก report ตอบคำถาม',
-    what: 'global search ทำแบบ map-reduce ขั้น map ให้ LLM ตอบคำถามจาก report ทีละฉบับ ครบทุกฉบับในระดับที่เลือก ได้คำตอบย่อยหรือคำว่าไม่มีข้อมูล ซึ่งเขียนเตรียมไว้',
-    why: 'ไม่มีเรื่องไหนตกหล่นเพราะไม่ติด top-k แลกกับ LLM หนึ่งครั้งต่อ report ทุกครั้งที่ถาม LLM ควรให้คะแนนความสำคัญ 0 ถึง 100 ด้วย เว็บนี้ใช้คะแนน reranker แทน เพราะไม่ได้เรียก LLM จริง',
+    what: 'global search ทำแบบ map-reduce ขั้น map ให้ LLM ตอบคำถามจาก report ทุกฉบับในระดับที่เลือก คำตอบย่อยเขียนเตรียมไว้',
+    why: 'ไม่มีเรื่องไหนตกหล่นเพราะไม่ติด top-k ทุกครั้งที่ถาม เว็บนี้ส่ง report ให้ LLM ทีละฉบับ GraphRAG จริงรวมหลายฉบับต่อครั้งตามขนาด context จึงเรียกน้อยกว่านี้ แต่ยังโตตามจำนวน report คะแนนความสำคัญที่ LLM ควรให้ ใช้ reranker แทน',
     io: (p) => {
       const m = kind(p, 'report-map')
       const answered = m.rows.filter((r) => r.partial !== NO_PARTIAL).length
