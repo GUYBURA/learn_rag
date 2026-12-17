@@ -44,14 +44,14 @@ Commands, last run:
 |---|---|
 | Every pipeline x every question, desktop and 360 px | done: `matrix.spec.ts` (60 tests) |
 | Every rule and Quality item with evidence | this file |
-| Read through all Thai copy; the owner approves | review written (`plans/thai-copy-review.md`); the 5 must-fix and the term unification applied; **owner approval still needed**; should-fix 12-25, the nits, and the Graph `filter` behaviour decision (item 20) are open |
+| Read through all Thai copy; the owner approves | review written (`plans/thai-copy-review.md`); the 5 must-fix and the term unification applied; **owner approved the copy as it stands**; should-fix 12-25, the nits, and the Graph `filter` behaviour decision (item 20) are still undecided |
 | Find and fix the cause of flaky e2e | done: seven Chromes on a 15 W CPU blew fixed 5 s and 30 s budgets. Now 3 workers, a fake clock for animation waits, explicit timeouts. Five full runs in a row passed (191/191). The one flaky unit test (`graph/scenes.test.ts`, 2 s alone, over vitest's 5 s default under parallel load) now has a 30 s timeout. |
 | Split the bundle | done, small effect: lazy routes cut `/rag/naive` first load by about 14 kB gzip (2 %). The 1.1 MB `fixtures.json` and every scene are shared, so one 1.5 MB chunk remains and Vite still warns about it. |
 | Remove `/dev/player` | done; its Transport e2e coverage moved to `transport.spec.ts` on `/rag/naive` |
 
 ## Open items
 
-- Owner approval of the Thai copy, and the decisions on should-fix 12-25, the nits and Graph `filter`.
+- Decisions on should-fix 12-25, the nits and Graph `filter` (the owner approved the Thai copy itself).
 - Graph local `prompt` step briefly overflows sideways when stepped fast (`overflow-x: clip` on the scene would fix it).
 - Cold load parses a 1.5 MB chunk before rendering; untested on a slow phone.
 - The `document` payload kind and `DocumentScene` are unused by the app since `/dev/player` went; `player.test.ts` still uses it as fixture data.
