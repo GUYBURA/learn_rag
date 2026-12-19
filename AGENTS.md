@@ -169,6 +169,25 @@ Every question can be opened in every pipeline, including the pairs that answer 
 - **Must show:** the graph forming chunk by chunk, the path the traversal takes, the higher indexing cost compared with the others
 - **Out of scope:** DRIFT search
 
+### 6. Evaluation (RAG Triad)
+Not a pipeline: one `evaluate` step appended after generate in every pipeline, with one shared scene (`payload.kind: 'triad'`).
+- **The three legs**, each a 0–1 score drawn as a mark on its own labeled axis:
+  - **Context relevance** (query → context): reranker score of the original question against every item in the final context (chunk, strip, web page, product row, report). Show each item's mark and the share at or above a threshold, not only the mean.
+  - **Groundedness** (context → answer): the answer is split into claims; a claim is supported when its best reranker score against any context item reaches a threshold. Score = supported claims / all claims.
+  - **Answer relevance** (answer → query): reranker score of the (original question, answer text) pair.
+- **Plus evidence recall** (not part of the Triad): the share of the `correct` answer's `requiresEvidence` spans present in the context, computed live. It exists to show that the Triad does not measure completeness.
+- **Must show:** which leg is low tells which stage broke; one leg animates at a time; the formula filled in for each score.
+- **Lessons**, each with a test asserting the direction, checked against the real scores before it is promised in copy:
+  - Naive on `not-in-corpus`: answer relevance high, groundedness low. Relevant is not the same as true.
+  - Corrective on `not-in-corpus`: context relevance and groundedness both higher than Naive.
+  - Naive on `multi-hop`: groundedness high, evidence recall about half. Grounded is not the same as complete.
+  - Hybrid on `error-code` with rerank on: context relevance computed for the reranked context, so the learner sees the reranker's mistake reach the score.
+- **No LLM.** The judge is the same reranker, labelled as such in the UI, the way CRAG's evaluator is. Say that the published Triad (TruLens) and Ragas use an LLM judge, and that any judge is a model that can be wrong.
+- **Provenance:** claim boundaries are `scripted`; reranker scores are `precomputed`; thresholds, counts and shares are `live`. A judge's verdict or score is never written by hand.
+- **Data:** claims are character ranges in each scripted answer's text, stored in `data/source/claims.json` keyed by answer id. Every answer, fallbacks included, has claims; an answer id missing from the file, or a range outside its text, must fail `build-fixtures`. `tools/` precomputes reranker scores for: question × every context item kind (all chunk sizes, since Naive can change size), claim × every context item, question × answer.
+- **Thresholds:** set from the real scores and shown on the chart; do not copy values from TruLens or Ragas.
+- **Watch out:** a reranker scores relevance, not entailment, so a made-up claim on the right topic can score as supported. If that breaks a lesson, rewrite the claim or the corpus, never the number; if it cannot be fixed, stop and ask before swapping in an NLI model.
+
 ## Known traps
 
 - **Thai word segmentation:** BM25 uses only tokens produced by PyThaiNLP (`newmm`) in `tools/`. Never segment in the browser. Protect codes such as `E-42` as single tokens before segmenting, or the whole Hybrid lesson breaks.
@@ -216,6 +235,10 @@ Work one phase at a time. Stop for review at the end of each phase before starti
    - the older guide was archived to `archive/old-guide.html` (owner's decision); it is not deployed
    - check deep links (`/rag/hybrid?q=error-code&step=fuse-rrf`) and reloads on a preview URL first
    - go to production only when the owner says so, and know how to roll back
+10. Evaluation (RAG Triad), as specified under Pipeline specs:
+   - spec and thresholds first, from the real scores; the owner approves which lessons hold before any scene is built
+   - the `evaluate` step in every pipeline, and the three scores on the Compare page
+   - rerun the Phase 7 checks for the new step: every pipeline × every question, desktop and 360px, Thai copy approved
 
 **Not now:** login, progress tracking, free-text questions, document upload, real LLM integration, multiple UI languages.
 
