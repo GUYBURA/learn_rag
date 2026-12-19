@@ -11,7 +11,7 @@ const TITLES: Record<string, string> = {
 // The step ids and headings of a run that plays `rounds` rounds.
 function path(rounds: number): { ids: string[]; titles: string[] } {
   const loop = Array.from({ length: rounds }, (_, i) => Object.keys(TITLES).map((node) => [`i${i + 1}-${node}`, `รอบ ${i + 1}: ${TITLES[node]}`]))
-  const pairs = [['embed', 'ดัชนี vector'], ...loop.flat(), ['prompt', 'ประกอบ prompt'], ['generate', 'LLM สร้างคำตอบ']]
+  const pairs = [['embed', 'ดัชนี vector'], ...loop.flat(), ['prompt', 'ประกอบ prompt'], ['generate', 'LLM สร้างคำตอบ'], ['triad', 'ตรวจคำตอบด้วย RAG Triad']]
   return { ids: pairs.map(([id]) => id as string), titles: pairs.map(([, t], i) => `${i + 1}. ${t}`) }
 }
 const TWO = path(2)
@@ -62,6 +62,9 @@ test('multi-hop plays both rounds to the end in order, pauses there, then steps 
       .toBe(title(id))
   }
   await expect(page.getByRole('button', { name: 'เล่น' })).toBeVisible()
+  await expect.poll(() => param(page, 'step')).toBe('triad')
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect.poll(() => param(page, 'step')).toBe('generate')
   await expect(page.getByTestId('answer')).toHaveText(answerText('multi-hop-both-documents'))
   await expect(page.getByTestId('verdict')).toContainText('ตอบถูก')
@@ -70,7 +73,7 @@ test('multi-hop plays both rounds to the end in order, pauses there, then steps 
 
   await page.keyboard.press('ArrowLeft')
   await expect(heading(page)).toHaveText(title('prompt'))
-  await expect(page.locator('[aria-live="polite"]')).toContainText('ขั้นที่ 10 จาก 11: ประกอบ prompt')
+  await expect(page.locator('[aria-live="polite"]')).toContainText('ขั้นที่ 10 จาก 12: ประกอบ prompt')
 })
 
 for (const id of ['i1-judge', 'i2-act', 'i2-observe']) {
@@ -137,7 +140,7 @@ test('changing max iterations reruns the agent: one round leaves multi-hop half 
   await expect.poll(() => [param(page, 'maxIter'), param(page, 'step')]).toEqual(['1', 'i1-judge'])
   await expect(scene(page).locator('[data-taken]')).toHaveAttribute('data-next', 'budget-spent')
   await expect(page.getByTestId('rounds-used')).toHaveText('ใช้ไป 1 จากสูงสุด 1 รอบ')
-  await expect(page.getByText('5 / 7')).toBeVisible()
+  await expect(page.getByText('5 / 8')).toBeVisible()
   await flowmap(page).getByRole('button', { name: 'Generate' }).click()
   await expect(page.getByTestId('answer')).toHaveText(answerText('multi-hop-agent-half'))
   await expect(page.getByTestId('answer')).toContainText('ค้นครบจำนวนรอบที่ตั้งไว้แล้ว')
@@ -218,6 +221,8 @@ test('reduced motion keeps the content of every step', async ({ page }) => {
     await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(title(id))
   }
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect(page.getByTestId('answer')).toHaveText(answerText('multi-hop-both-documents'))
   await expect(page.getByTestId('answer')).toBeVisible()
 })

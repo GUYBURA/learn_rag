@@ -17,6 +17,7 @@ const PATHS: Record<'local' | 'global', [string, string][]> = {
     ['context', 'จัด context ตามงบ'],
     ['prompt', 'ประกอบ prompt'],
     ['generate', 'LLM สร้างคำตอบ'],
+    ['triad', 'ตรวจคำตอบด้วย RAG Triad'],
   ],
   global: [
     ...INDEXING,
@@ -24,6 +25,7 @@ const PATHS: Record<'local' | 'global', [string, string][]> = {
     ['filter', 'เรียงและคัดตามความสำคัญ'],
     ['reduce', 'reduce: รวมคำตอบย่อย'],
     ['generate', 'LLM สร้างคำตอบ'],
+    ['triad', 'ตรวจคำตอบด้วย RAG Triad'],
   ],
 }
 const title = (mode: 'local' | 'global', id: string) => {
@@ -60,9 +62,10 @@ for (const mode of ['local', 'global'] as const) {
       await page.keyboard.press('ArrowRight')
       await expect(heading(page)).toHaveText(title(mode, id))
     }
-    await expect(page.getByTestId('answer')).toBeVisible()
+    await expect(page.getByTestId('triad')).toBeVisible()
     await page.keyboard.press('ArrowLeft')
     await expect(heading(page)).toHaveText(title(mode, steps.at(-2)?.[0] ?? ''))
+    await expect(page.getByTestId('answer')).toBeVisible()
   })
 }
 
@@ -174,6 +177,8 @@ test('reduced motion keeps the content of every step', async ({ page }) => {
     await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(title('global', id))
   }
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect(page.getByTestId('answer')).toHaveText(answerText('themes-all-months'))
 })
 

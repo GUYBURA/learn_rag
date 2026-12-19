@@ -16,6 +16,7 @@ const TITLES: Record<string, string> = {
   'filter-web': 'กรองย่อหน้าจากเว็บ',
   prompt: 'ประกอบ prompt',
   generate: 'LLM สร้างคำตอบ',
+  triad: 'ตรวจคำตอบด้วย RAG Triad',
 }
 const ALL = Object.keys(TITLES)
 const PATH = {
@@ -66,13 +67,16 @@ test('plays the Incorrect path to the end in order, pauses there, then steps bac
       .toBe(title(PATH.incorrect, id))
   }
   await expect(page.getByRole('button', { name: 'เล่น' })).toBeVisible()
+  await expect.poll(() => param(page, 'step')).toBe('triad')
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect.poll(() => param(page, 'step')).toBe('generate')
   await expect(page.getByTestId('answer')).toHaveText(answerText('not-in-corpus-web'))
   await expect(page.getByTestId('verdict')).toContainText('ตอบถูก')
 
   await page.keyboard.press('ArrowLeft')
   await expect(heading(page)).toHaveText(title(PATH.incorrect, 'prompt'))
-  await expect(page.locator('[aria-live="polite"]')).toContainText(`ขั้นที่ 9 จาก 10: ${TITLES.prompt}`)
+  await expect(page.locator('[aria-live="polite"]')).toContainText(`ขั้นที่ 9 จาก 11: ${TITLES.prompt}`)
 })
 
 for (const id of ['decide', 'filter-strips', 'filter-web']) {
@@ -109,7 +113,7 @@ test('dragging a threshold switches the path at once and keeps the step', async 
   await expect(scene(page).locator('[data-chunk][data-dropped]')).toHaveCount(5)
   await expect(skipped('Split strips')).toBeDisabled()
   await expect.poll(() => [param(page, 'lower'), param(page, 'step')]).toEqual(['0.5', 'decide'])
-  await expect(page.getByText('4 / 10')).toBeVisible()
+  await expect(page.getByText('4 / 11')).toBeVisible()
 
   // back to 0.15, then upper below the best score: Correct, no web search
   await slider(page, 'lower').fill('15')
@@ -205,6 +209,8 @@ test('reduced motion keeps the content of every step', async ({ page }) => {
     await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(title(PATH.ambiguous, id))
   }
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect(page.getByTestId('answer')).toHaveText(answerText('error-code-e42'))
   await expect(page.getByTestId('answer')).toBeVisible()
 })

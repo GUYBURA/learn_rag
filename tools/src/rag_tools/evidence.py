@@ -1,4 +1,5 @@
-"""locate-evidence: fill start/end of every span in questions.json, answers.json and graph.json from its quote.
+"""locate-evidence: fill start/end of every span in questions.json, answers.json and graph.json from its quote, and
+of every claim in claims.json from its quote in the answer text.
 
 Authors write the quote; this tool computes the offsets. A quote must occur exactly once in its document.
 """
@@ -42,3 +43,13 @@ def main() -> None:
                     span["end"] = start + len(span["quote"])
         path.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"updated offsets in {path}")
+    path = SOURCE_DIR / "claims.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    answers = {a["id"]: a["text"] for a in json.loads((SOURCE_DIR / "answers.json").read_text(encoding="utf-8"))["answers"]}
+    for answer_id, claims in raw["claims"].items():
+        for claim in claims:
+            start = locate(answers[answer_id], claim["quote"])
+            claim["start"] = start
+            claim["end"] = start + len(claim["quote"])
+    path.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"updated offsets in {path}")

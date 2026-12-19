@@ -17,7 +17,7 @@ const WIDTHS = [1440, 360]
 for (const width of WIDTHS) {
   for (const [name, path] of PIPELINES) {
     for (const q of QUESTIONS) {
-      test(`${name} / ${q} at ${width}px: every step renders, and the last one answers with a verdict`, async ({ page }) => {
+      test(`${name} / ${q} at ${width}px: every step renders, and the answer has a verdict, and the Triad scores it last`, async ({ page }) => {
         const errors: string[] = []
         // Same filter as thai-wrap.spec.ts: the site has no favicon; any other console error fails.
         page.on('console', (m) => void (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico') && errors.push(m.text())))
@@ -36,12 +36,17 @@ for (const width of WIDTHS) {
           await expect
             .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `horizontal overflow on ${step}` })
             .toBe(0)
+          if (step === 'generate') {
+            await expect(page.getByTestId('answer')).toBeVisible()
+            await expect(page.getByTestId('verdict')).toHaveText(/ตอบถูก|ตอบไม่ครบ|ตอบผิด|ไม่ได้คำตอบ/)
+          }
           if (await page.getByRole('button', { name: 'ขั้นถัดไป' }).isDisabled()) break
           await page.keyboard.press('ArrowRight')
         }
         expect(seen.length, 'every step id is distinct').toBe(new Set(seen).size)
-        await expect(page.getByTestId('answer')).toBeVisible()
-        await expect(page.getByTestId('verdict')).toHaveText(/ตอบถูก|ตอบไม่ครบ|ตอบผิด|ไม่ได้คำตอบ/)
+        expect(seen.at(-2), 'the answer comes just before the Triad').toBe('generate')
+        await expect(page.getByTestId('triad')).toBeVisible()
+        await expect(page.getByTestId('leg-context-score')).toBeVisible()
         expect(errors).toEqual([])
       })
     }

@@ -3,6 +3,7 @@
 
 import type { NaiveStepId } from '../../pipelines/naive'
 import { explanation, int, kind, type Explanation } from './explain'
+import { triadContent } from './triad'
 
 export const naiveContent: Record<NaiveStepId, Explanation> = {
   load: explanation({
@@ -101,4 +102,5 @@ export const naiveContent: Record<NaiveStepId, Explanation> = {
       }
     },
   }),
+  triad: triadContent,
 }

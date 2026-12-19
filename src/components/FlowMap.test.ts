@@ -16,7 +16,7 @@ describe('flowSegments', () => {
 
   it('stacks stages that run side by side, then the stage they join into', () => {
     expect(shape(flowSegments(hybrid.flow, 'Indexing'))).toEqual([[['tokenize'], ['embed']]])
-    expect(shape(flowSegments(hybrid.flow, 'Query'))).toEqual([[['bm25'], ['dense']], 'fuse-rrf', 'rerank', 'top-k', 'prompt', 'generate'])
+    expect(shape(flowSegments(hybrid.flow, 'Query'))).toEqual([[['bm25'], ['dense']], 'fuse-rrf', 'rerank', 'top-k', 'prompt', 'generate', 'triad'])
   })
 
   it("puts CRAG's two paths in lanes from the trigger to the prompt", () => {
@@ -30,6 +30,7 @@ describe('flowSegments', () => {
       ],
       'prompt',
       'generate',
+      'triad',
     ])
   })
 
@@ -39,10 +40,11 @@ describe('flowSegments', () => {
       { loop: ['think', 'act', 'observe', 'judge'], again: 'ยังไม่พอ', exit: 'พอแล้ว หรือครบรอบ' },
       'prompt',
       'generate',
+      'triad',
     ])
   })
 
-  it("lays Graph RAG's local and global search side by side, joining at generate", () => {
+  it("lays Graph RAG's local and global search side by side, joining at generate, then the Triad", () => {
     expect(shape(flowSegments(graph.flow, 'Indexing'))).toEqual(['chunks', 'extract', 'merge', 'communities', 'reports'])
     expect(shape(flowSegments(graph.flow, 'Query'))).toEqual([
       [
@@ -50,6 +52,7 @@ describe('flowSegments', () => {
         ['map', 'filter', 'reduce'],
       ],
       'generate',
+      'triad',
     ])
   })
 

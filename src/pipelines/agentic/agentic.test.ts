@@ -35,7 +35,7 @@ describe('agentic run()', () => {
         const n = roundsRun(t)
         expect(n).toBe(Math.min(b, plan(q).rounds.length))
         const rounds = Array.from({ length: n }, (_, i) => LOOP_NODES.map((node) => `i${i + 1}-${node}`)).flat()
-        expect(t.steps.map((s) => s.id)).toEqual(['embed', ...rounds, 'prompt', 'generate'])
+        expect(t.steps.map((s) => s.id)).toEqual(['embed', ...rounds, 'prompt', 'generate', 'triad'])
         for (const s of t.steps) {
           expect(AGENTIC_STEP_IDS).toContain(s.id)
           const m = /^i(\d)-(\w+)$/.exec(s.id)
@@ -156,6 +156,6 @@ describe('agentic run()', () => {
 
   it('lasts long enough for the typing reveal of the answer', () => {
     const t = run('themes', 4)
-    expect(t.steps.at(-1)?.durationMs).toBeGreaterThan(payload(t, 'generate', 'answer').tokens.length * 80)
+    expect(t.steps.find((s) => s.id === 'generate')?.durationMs).toBeGreaterThan(payload(t, 'generate', 'answer').tokens.length * 80)
   })
 })

@@ -11,6 +11,7 @@ import { cosine } from '../../retrieval/cosine'
 import { rankByScore, type Ranked } from '../../retrieval/rank'
 import { DEFAULT_RRF_K, rrf } from '../../retrieval/rrf'
 import { buildPrompt, CONTEXT_CHUNKS, docTitle, generate } from '../generate'
+import { promptItems, triadNode, triadStep } from '../triad'
 
 export type HybridParams = { perRetriever: number; rrfK: number; rerank: boolean }
 
@@ -18,7 +19,7 @@ export const PER_RETRIEVER_RANGE = { min: 3, max: 10 } as const
 export const RRF_K_RANGE = { min: 1, max: 100 } as const
 export const CHUNK_SIZE = 'M' // every pipeline but Naive is locked to M
 
-export const HYBRID_STEP_IDS = ['tokenize', 'embed', 'bm25', 'dense', 'fuse-rrf', 'rerank', 'top-k', 'prompt', 'generate'] as const
+export const HYBRID_STEP_IDS = ['tokenize', 'embed', 'bm25', 'dense', 'fuse-rrf', 'rerank', 'top-k', 'prompt', 'generate', 'triad'] as const
 export type HybridStepId = (typeof HYBRID_STEP_IDS)[number]
 
 const INDEXING = 'Indexing'
@@ -35,6 +36,7 @@ const flow: FlowGraph = {
     { id: 'top-k', label: 'Top-k', group: QUERY },
     { id: 'prompt', label: 'Prompt', group: QUERY },
     { id: 'generate', label: 'Generate', group: QUERY },
+    triadNode(QUERY),
   ],
   edges: [
     { from: 'tokenize', to: 'bm25' },
@@ -45,6 +47,7 @@ const flow: FlowGraph = {
     { from: 'rerank', to: 'top-k' },
     { from: 'top-k', to: 'prompt' },
     { from: 'prompt', to: 'generate' },
+    { from: 'generate', to: 'triad' },
   ],
 }
 
@@ -105,6 +108,7 @@ function run(queryId: string, params: HybridParams, data: Fixtures): Trace {
   if (!sample) throw new Error('the corpus has no chunks')
 
   const answer = generate('hybrid', queryId, context, data, 1)
+  const prompt = buildPrompt(query.text, context, data)
   const step = (id: HybridStepId, provenance: Step['provenance'], durationMs: number, payload: StepPayload): Step => ({
     id,
     nodeId: id,
@@ -177,8 +181,9 @@ function run(queryId: string, params: HybridParams, data: Fixtures): Trace {
       rows: final.map(row),
       cut: { k: CONTEXT_CHUNKS, param: 'top-k', to: 'llm' },
     }),
-    step('prompt', 'live', 3500, buildPrompt(query.text, context, data)),
+    step('prompt', 'live', 3500, prompt),
     step('generate', 'scripted', 1500 + answer.tokens.length * REVEAL_MS_PER_TOKEN, answer),
+    triadStep(queryId, promptItems(prompt.parts), context, data),
   ]
   return { pipeline: 'hybrid', queryId, steps }
 }

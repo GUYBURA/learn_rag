@@ -203,3 +203,35 @@ def load_answers(
     if unknown:
         raise ValueError(f"answers for unknown questions: {sorted(unknown)}")
     return answers
+
+
+@dataclass(frozen=True)
+class Claim:
+    """One statement of a scripted answer, as a range of its text: the unit the groundedness leg checks."""
+
+    start: int
+    end: int
+    quote: str
+
+
+def load_claims(answers: list[Answer], source_dir: Path = SOURCE_DIR) -> dict[str, tuple[Claim, ...]]:
+    """Every answer has an entry. Only a fallback, which says nothing but that the context lacks the answer, may have
+    no claims. Claims are in text order and do not overlap."""
+    raw = json.loads((source_dir / "claims.json").read_text(encoding="utf-8"))["claims"]
+    by_id = {a.id: a for a in answers}
+    missing, unknown = sorted(by_id.keys() - raw.keys()), sorted(raw.keys() - by_id.keys())
+    if missing or unknown:
+        raise ValueError(f"claims.json: answers without claims {missing}, claims for unknown answers {unknown}")
+    claims = {aid: tuple(Claim(c["start"], c["end"], c["quote"]) for c in raw[aid]) for aid in by_id}
+    for aid, mine in claims.items():
+        text = by_id[aid].text
+        if not mine and not by_id[aid].fallback:
+            raise ValueError(f"claims.json: {aid} needs at least one claim")
+        end = 0
+        for c in mine:
+            if not (end <= c.start < c.end <= len(text)):
+                raise ValueError(f"claims.json: {aid} claim [{c.start}:{c.end}] is outside its text or out of order")
+            if text[c.start : c.end] != c.quote:
+                raise ValueError(f"claims.json: {aid} claim [{c.start}:{c.end}] does not match its quote; run locate-evidence")
+            end = c.end
+    return claims

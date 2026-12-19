@@ -11,6 +11,7 @@ import { RankingScene } from './RankingScene'
 import { RewriteScene } from './RewriteScene'
 import { StripsScene } from './StripsScene'
 import { TokensScene } from './TokensScene'
+import { TriadScene } from './TriadScene'
 import { TriggerScene } from './TriggerScene'
 import { WebSearchScene } from './WebSearchScene'
 import { VectorMapScene } from './VectorMapScene'
@@ -71,5 +72,7 @@ export function SceneView({ payload, animate, speed = 1 }: Props) {
       return <ReportMapScene payload={payload} animate={animate} speed={speed} />
     case 'report-reduce':
       return <ReportReduceScene payload={payload} animate={animate} speed={speed} />
+    case 'triad':
+      return <TriadScene payload={payload} animate={animate} speed={speed} />
   }
 }

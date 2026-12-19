@@ -12,8 +12,9 @@ const TITLES = [
   'เลือก top-k',
   'ประกอบ prompt',
   'LLM สร้างคำตอบ',
+  'ตรวจคำตอบด้วย RAG Triad',
 ]
-const STEP_IDS = ['tokenize', 'embed', 'bm25', 'dense', 'fuse-rrf', 'rerank', 'top-k', 'prompt', 'generate']
+const STEP_IDS = ['tokenize', 'embed', 'bm25', 'dense', 'fuse-rrf', 'rerank', 'top-k', 'prompt', 'generate', 'triad']
 const E42_CHUNK = 'M:error-codes:3'
 
 const scene = (page: Page) => page.getByTestId('scene')
@@ -55,12 +56,15 @@ test('plays to the end in order, pauses there, then steps back', async ({ page }
       .toBe(`${i + 1}. ${title}`)
   }
   await expect(page.getByRole('button', { name: 'เล่น' })).toBeVisible()
+  await expect.poll(() => param(page, 'step')).toBe('triad')
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect.poll(() => param(page, 'step')).toBe('generate')
   await expect(page.getByTestId('answer')).toHaveText(answerText('error-code-e42'))
 
   await page.keyboard.press('ArrowLeft')
   await expect(heading(page)).toHaveText(`8. ${TITLES[7]}`)
-  await expect(page.locator('[aria-live="polite"]')).toContainText(`ขั้นที่ 8 จาก 9: ${TITLES[7]}`)
+  await expect(page.locator('[aria-live="polite"]')).toContainText(`ขั้นที่ 8 จาก 10: ${TITLES[7]}`)
 })
 
 for (const [start, steps] of [
@@ -204,6 +208,8 @@ test('reduced motion keeps the content of every step', async ({ page }) => {
     await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(`${i + 1}. ${TITLES[i]}`)
   }
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect(page.getByTestId('answer')).toHaveText(answerText('error-code-e24-confusion'))
   await expect(page.getByTestId('answer')).toBeVisible()
 })

@@ -55,7 +55,7 @@ describe('lesson: battery (worded differently, Naive is enough)', () => {
   })
 
   it('Hybrid, with or without rerank, gives the same answer as Naive: nothing more complex is needed', () => {
-    const answer = (t: Trace) => t.steps.at(-1)?.payload
+    const answer = (t: Trace) => t.steps.find((s) => s.id === 'generate')?.payload
     const plain = answer(naive.run(q.id, naive.defaultParams, fixtures))
     for (const rerank of [false, true]) {
       const mixed = answer(hybrid.run(q.id, { ...hybrid.defaultParams, rerank }, fixtures))
@@ -98,7 +98,7 @@ describe('lesson: error-code (dense ranks E-24 above E-42, BM25 is exact, Hybrid
     const t = trace(n)
     log(`error-code rrf n=${n}`, { top3: ranking(t, 'top-k').slice(0, 3).map((c) => c.id) })
     expect(isGold(ranking(t, 'top-k')[0] as Chunk)).toBe(true)
-    const answer = t.steps.at(-1)?.payload
+    const answer = t.steps.find((s) => s.id === 'generate')?.payload
     expect(answer?.kind === 'answer' && answer.verdict).toBe('correct')
   })
 
@@ -114,8 +114,8 @@ describe('lesson: error-code (dense ranks E-24 above E-42, BM25 is exact, Hybrid
 
   it(`at the default ${CONTEXT} chunks, Naive answers with E-24's meaning and Hybrid without rerank answers correctly`, () => {
     const verdictOf = (t: Trace) => {
-      const p = t.steps.at(-1)?.payload
-      if (p?.kind !== 'answer') throw new Error('the last step is not an answer')
+      const p = t.steps.find((s) => s.id === 'generate')?.payload
+      if (p?.kind !== 'answer') throw new Error('the generate step is not an answer')
       return { verdict: p.verdict, gold: p.gold.every((g) => g.inContext) }
     }
     const plain = naive.run(q.id, naive.defaultParams, fixtures)
@@ -170,7 +170,7 @@ describe('lesson: multi-hop (needs two documents; Naive gets one)', () => {
 
   it('Hybrid at its defaults, rerank on or off, also gets only the first half', () => {
     for (const rerank of [false, true]) {
-      const answer = hybrid.run(q.id, { ...hybrid.defaultParams, rerank }, fixtures).steps.at(-1)?.payload
+      const answer = hybrid.run(q.id, { ...hybrid.defaultParams, rerank }, fixtures).steps.find((s) => s.id === 'generate')?.payload
       expect(answer?.kind === 'answer' && answer.gold.map((g) => g.inContext)).toEqual([true, false])
     }
   })
@@ -182,7 +182,7 @@ describe('lesson: multi-hop (needs two documents; Naive gets one)', () => {
     for (let n = PER_RETRIEVER_RANGE.min; n <= PER_RETRIEVER_RANGE.max; n++) {
       for (let rrfK = RRF_K_RANGE.min; rrfK <= RRF_K_RANGE.max; rrfK++) {
         for (const rerank of [false, true]) {
-          const answer = hybrid.run(q.id, { perRetriever: n, rrfK, rerank }, fixtures).steps.at(-1)?.payload
+          const answer = hybrid.run(q.id, { perRetriever: n, rrfK, rerank }, fixtures).steps.find((s) => s.id === 'generate')?.payload
           if (answer?.kind === 'answer' && answer.gold.every((g) => g.inContext)) full.push(`n=${n} k=${rrfK} rerank=${rerank}`)
         }
       }
@@ -266,7 +266,7 @@ describe('lesson: Corrective (the evaluator decides before the LLM sees anything
   })
 
   it('not-in-corpus: Naive answers from irrelevant chunks; CRAG discards them all and answers from the web', () => {
-    const plain = naive.run('not-in-corpus', naive.defaultParams, fixtures).steps.at(-1)?.payload
+    const plain = naive.run('not-in-corpus', naive.defaultParams, fixtures).steps.find((s) => s.id === 'generate')?.payload
     expect(plain?.kind === 'answer' && plain.verdict).toBe('wrong')
     // The Naive prompt has no "say you don't know" line, on purpose: that is not the fix CRAG is compared with.
     expect(PROMPT_INSTRUCTION).not.toMatch(/ไม่รู้|ไม่ทราบ|ไม่มีข้อมูล/)
@@ -354,7 +354,7 @@ describe('lesson: Agentic (the agent chooses its next step, at the cost of more 
     const docs = new Set(step(t, 'prompt', 'prompt').parts.flatMap((p) => (p.kind === 'chunk' ? [byId.get(p.id as ChunkId)?.docId] : [])))
     expect([...docs].sort()).toEqual(['products', 'suppliers'])
     // Naive at the same context size, and the agent with one round, get only the first half
-    expect(naive.run('multi-hop', naive.defaultParams, fixtures).steps.at(-1)?.payload).toMatchObject({ verdict: 'partial' })
+    expect(naive.run('multi-hop', naive.defaultParams, fixtures).steps.find((s) => s.id === 'generate')?.payload).toMatchObject({ verdict: 'partial' })
     expect(step(agent('multi-hop', 1), 'generate', 'answer').verdict).toBe('partial')
   })
 
@@ -504,8 +504,8 @@ describe('scripted answers stay honest at every setting', () => {
     const answers = fixtures.answers.get(q) ?? []
     const fallback = answers.at(-1)
     for (const [where, t] of traces(q)) {
-      const p = t.steps.at(-1)?.payload
-      if (p?.kind !== 'answer') throw new Error('the last step is not an answer')
+      const p = t.steps.find((s) => s.id === 'generate')?.payload
+      if (p?.kind !== 'answer') throw new Error('the generate step is not an answer')
       const shown = answers.find((a) => a.text === p.tokens.join(''))
       if (!shown) throw new Error(`${where}: the answer shown is not a scripted answer of ${q}`)
       const seen = question(q).gold.filter((_, i) => p.gold[i]?.inContext)

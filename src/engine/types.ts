@@ -266,6 +266,24 @@ export type StepPayload =
       question: string
       chars: number
     }
+  | {
+      // The RAG Triad, judged by a reranker. Only raw scores travel here; shares against the thresholds are computed
+      // where they are shown. context: what the LLM read, each scored against the question. claims: the answer's
+      // statements, each with its best-supporting context item (null when the context is empty). evidence: how many
+      // of the full answer's evidence spans the context holds, which the Triad does not measure.
+      kind: 'triad'
+      judge: string
+      thresholds: { context: number; claim: number }
+      question: string
+      answer: string
+      context: readonly TriadItem[]
+      claims: readonly { text: string; best: (TriadItem & { score: number }) | null }[]
+      answerScore: number
+      evidence: { found: number; total: number }
+    }
+
+// A context item as the Triad shows it. score: the judge's score of the item against the question.
+export type TriadItem = { id: string; title: string; text: string; score: number }
 
 export type PayloadKind = StepPayload['kind']
 export type PayloadOf<K extends PayloadKind> = Extract<StepPayload, { kind: K }>

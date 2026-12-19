@@ -4,6 +4,7 @@
 
 import { CONTEXT_CHARS, CONTEXT_SHARES, MATCH_K, NO_PARTIAL, REDUCE_REPORTS, type GraphStepId } from '../../pipelines/graph'
 import { explanation, int, kind, type Explanation } from './explain'
+import { triadContent } from './triad'
 import { naiveContent } from './naive'
 
 import { AT_LEVEL } from './levels'
@@ -87,7 +88,7 @@ export const graphContent: Record<GraphStepId, Explanation> = {
   expand: explanation({
     title: 'ขยายจาก entity ตั้งต้น',
     what: 'จาก entity ตั้งต้น เก็บ relation ที่แตะมัน community ที่มีมันอยู่ และ chunk ที่ relation เหล่านั้นถูกสกัดมา ชิ้นที่แตะ entity ตั้งต้นหลายตัวขึ้นก่อน',
-    why: 'การเดินไปแค่หนึ่งทอดก็ตอบคำถามที่ต้องต่อสองเอกสารได้ เพราะ report ของ community ต่อข้อมูลข้ามเอกสารไว้แล้วตอน indexing ไม่ต้องเดินต่อหลายทอดตอนถาม',
+    why: 'การเดินไปแค่หนึ่งทอดก็ตอบคำถามที่คำตอบอยู่ในสองเอกสารได้ เพราะ report ของ community ต่อข้อมูลข้ามเอกสารไว้แล้วตอน indexing ไม่ต้องเดินต่อหลายทอดตอนถาม',
     io: (p) => {
       const w = kind(p, 'graph-walk')
       return {
@@ -177,6 +178,7 @@ export const graphContent: Record<GraphStepId, Explanation> = {
       }
     },
   }),
+  triad: triadContent,
 }
 
 // Global search has no prompt step: its answer is the reduce call's own output, so `generate` reads differently there.

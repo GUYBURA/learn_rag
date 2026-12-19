@@ -203,4 +203,17 @@ export type Fixtures = Corpus & {
   stripScores: ReadonlyMap<QueryId, ReadonlyMap<StripId, number>>
   // newmm word pieces of each scripted answer, for the typing reveal; joined they equal the answer text
   answerTokens: ReadonlyMap<string, readonly string[]>
+  triad: TriadFixtures
+}
+
+// One statement of a scripted answer (data/source/claims.json), as a range of its text, with the judge's score of it
+// against every context item. A fallback, which says only that the context lacks the answer, has none.
+export type Claim = { start: number; end: number; text: string; scores: ReadonlyMap<string, number> }
+
+// The RAG Triad's judge: the same reranker, keyed by context item id (a chunk of any size, strip, web page,
+// `product:<id>`, report, `relation:<i>`).
+export type TriadFixtures = {
+  context: ReadonlyMap<QueryId, ReadonlyMap<string, number>> // the question against every item
+  claims: ReadonlyMap<string, readonly Claim[]> // by answer id
+  answers: ReadonlyMap<string, number> // by answer id: its own question against the answer text
 }

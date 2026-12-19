@@ -4,6 +4,7 @@
 import { CONTEXT_CHUNKS } from '../../pipelines/generate'
 import type { HybridStepId } from '../../pipelines/hybrid'
 import { explanation, int, kind, type Explanation } from './explain'
+import { triadContent } from './triad'
 import { naiveContent } from './naive'
 
 export const hybridContent: Record<HybridStepId, Explanation> = {
@@ -98,4 +99,5 @@ export const hybridContent: Record<HybridStepId, Explanation> = {
     why: 'ขั้นนี้คือจุดที่เห็นผลของการค้นสองทาง กดปุ่ม เทียบ ด้านบนเพื่อวางคำตอบคู่กับ pipeline อื่น เช่น Naive ในคำถามเดียวกัน',
     io: naiveContent.generate.io,
   }),
+  triad: triadContent,
 }

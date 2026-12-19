@@ -12,8 +12,9 @@ const TITLES = [
   'เลือก top-k',
   'ประกอบ prompt',
   'LLM สร้างคำตอบ',
+  'ตรวจคำตอบด้วย RAG Triad',
 ]
-const STEP_IDS = ['load', 'chunk', 'embed', 'store', 'embed-query', 'score', 'top-k', 'prompt', 'generate']
+const STEP_IDS = ['load', 'chunk', 'embed', 'store', 'embed-query', 'score', 'top-k', 'prompt', 'generate', 'triad']
 
 const scene = (page: Page) => page.getByTestId('scene')
 const heading = (page: Page) => page.locator('#scene-heading')
@@ -56,12 +57,15 @@ test('plays to the end in order, pauses there, then steps back', async ({ page }
       .toBe(`${i + 1}. ${title}`)
   }
   await expect(page.getByRole('button', { name: 'เล่น' })).toBeVisible()
+  await expect.poll(() => param(page, 'step')).toBe('triad')
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect.poll(() => param(page, 'step')).toBe('generate')
   await expect(page.getByTestId('answer')).toHaveText(answerText('error-code-e24-confusion')) // top-2 holds the E-24 FAQ, not E-42
 
   await page.keyboard.press('ArrowLeft')
   await expect(heading(page)).toHaveText(`8. ${TITLES[7]}`)
-  await expect(page.locator('[aria-live="polite"]')).toContainText(`ขั้นที่ 8 จาก 9: ${TITLES[7]}`)
+  await expect(page.locator('[aria-live="polite"]')).toContainText(`ขั้นที่ 8 จาก 10: ${TITLES[7]}`)
 })
 
 test('a mid-trace URL shows the same picture as stepping there', async ({ page, browser }) => {
@@ -112,7 +116,7 @@ test('chunk size and question are controls too, and both keep the step', async (
   await expect(page.getByTestId('answer')).toHaveText(answerText('battery-fallback'))
   await expect.poll(() => param(page, 'chunkSize')).toBe('S')
 
-  await choose(page, 'ต้องต่อสองเอกสาร')
+  await choose(page, 'คำตอบอยู่ในสองเอกสาร')
   await expect(page.getByTestId('question')).toContainText('FJ-700')
   await expect(page.getByTestId('answer')).toHaveText(answerText('multi-hop-half'))
   await expect.poll(() => [param(page, 'q'), param(page, 'step')]).toEqual(['multi-hop', 'generate'])
@@ -157,6 +161,8 @@ test('reduced motion keeps the content of every step', async ({ page }) => {
     await page.keyboard.press('ArrowRight')
     await expect(heading(page)).toHaveText(`${i + 1}. ${TITLES[i]}`)
   }
+  await expect(page.getByTestId('triad')).toBeVisible()
+  await page.keyboard.press('ArrowLeft')
   await expect(page.getByTestId('answer')).toHaveText(answerText('multi-hop-half'))
   await expect(page.getByTestId('answer')).toBeVisible()
 })

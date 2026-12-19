@@ -24,6 +24,7 @@ from rag_tools.corpus import (
     Question,
     WebPage,
     load_answers,
+    load_claims,
     load_documents,
     load_generated_queries,
     load_questions,
@@ -36,6 +37,7 @@ from rag_tools.strips import MIN_CHARS, strip_spans
 from rag_tools.thai_lines import OUTPUT as THAI_WORDS_OUTPUT
 from rag_tools.thai_lines import build_line_words, site_texts
 from rag_tools.thai_tokens import display_tokens, tokenize
+from rag_tools.triad import build_triad, context_items, load_products
 
 OUTPUT = GENERATED_DIR / "fixtures.json"
 VECTOR_DECIMALS = 6
@@ -136,6 +138,7 @@ def build() -> dict:
     questions = load_questions(docs)
     pages, _ = load_web(docs)
     answers = load_answers(docs, questions, web=pages)
+    claims = load_claims(answers)
     generated = load_generated_queries(questions)
     graph_source = load_graph(docs)
     embedder = Embedder()
@@ -151,6 +154,8 @@ def build() -> dict:
     texts = {c["id"]: d.text for d in docs for c in chunks["M"] if c["docId"] == d.id} | {p.id: p.text for p in pages}
     strip_scores = build_strip_scores(questions, strips, texts, reranker)
     graph = build_graph(graph_source, chunks["M"], questions, embedder, reranker)
+    items = context_items(chunks, strips, texts, pages, load_products(docs), graph_source)
+    triad = build_triad(questions, answers, claims, items, reranker)
     manifest = {
         "embeddingModel": EMBEDDING_MODEL,
         "rerankerModel": RERANKER_MODEL,
@@ -159,6 +164,11 @@ def build() -> dict:
         "strips": f"CRAG knowledge strips: lines of each M chunk and web page, pieces under {MIN_CHARS} chars merged",
         "stripScores": "the same reranker, as CRAG's evaluator, for every (question, strip) pair",
         "tokenizer": "pythainlp newmm, codes kept whole, thai_stopwords removed",
+        "triad": (
+            "the same reranker as the RAG Triad's judge, scores aligned with triad.items (every chunk of every size, strip, "
+            "web page, product row, report, and relation as the prompt prints it): context = question x item, "
+            "claims = each claim of claims.json x item, answers = (question, answer text)"
+        ),
         "answerTokens": "pythainlp newmm with whitespace kept, joined back they equal the answer text",
         "chunkParams": {size: {"size": p.size, "overlap": p.overlap} for size, p in CHUNK_PARAMS.items()},
         "versions": {pkg: version(pkg) for pkg in ("sentence-transformers", "transformers", "torch", "pythainlp")},
@@ -178,6 +188,7 @@ def build() -> dict:
         "stripScores": strip_scores,
         "answerTokens": answer_tokens,
         "graph": graph,
+        "triad": triad,
     }
 
 
@@ -209,7 +220,7 @@ def main() -> None:
     strips = sum(len(s) for s in data["strips"].values())
     print(
         f"wrote {OUTPUT} (chunks {counts}; queries {len(data['queries'])}; strips {strips}; "
-        f"answers {len(data['answerTokens'])})"
+        f"answers {len(data['answerTokens'])}; triad items {len(data['triad']['items'])})"
     )
     words = build_line_words(site_texts(data))
     write(THAI_WORDS_OUTPUT, words)

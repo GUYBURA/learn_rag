@@ -13,6 +13,7 @@ import { cosine } from '../../retrieval/cosine'
 import { isThresholds, stripFate, triggerAction, zoneOf } from '../../retrieval/crag'
 import { rankByScore, type Ranked } from '../../retrieval/rank'
 import { buildPrompt, docTitle, generate } from '../generate'
+import { promptItems, triadNode, triadStep } from '../triad'
 
 export type CorrectiveParams = Thresholds
 
@@ -42,6 +43,7 @@ export const CORRECTIVE_STEP_IDS = [
   'filter-web',
   'prompt',
   'generate',
+  'triad',
 ] as const
 export type CorrectiveStepId = (typeof CORRECTIVE_STEP_IDS)[number]
 
@@ -64,6 +66,7 @@ const flow: FlowGraph = {
     { id: 'filter-web', label: 'Filter web', group: QUERY },
     { id: 'prompt', label: 'Prompt', group: QUERY },
     { id: 'generate', label: 'Generate', group: QUERY },
+    triadNode(QUERY),
   ],
   edges: [
     { from: 'embed', to: 'retrieve' },
@@ -79,6 +82,7 @@ const flow: FlowGraph = {
     { from: 'score-web', to: 'filter-web' },
     { from: 'filter-web', to: 'prompt' },
     { from: 'prompt', to: 'generate' },
+    { from: 'generate', to: 'triad' },
   ],
 }
 
@@ -216,9 +220,11 @@ function run(queryId: string, params: CorrectiveParams, data: Fixtures): Trace {
       step('filter-web', 'live', 3000, evaluatorRanking(external.scored.map(stripRow), filterCut)),
     )
   }
+  const prompt = buildPrompt(query.text, knowledge, data, 'strip')
   steps.push(
-    step('prompt', 'live', 3500, buildPrompt(query.text, knowledge, data, 'strip')),
+    step('prompt', 'live', 3500, prompt),
     step('generate', 'scripted', 1500 + answer.tokens.length * REVEAL_MS_PER_TOKEN, answer),
+    triadStep(queryId, promptItems(prompt.parts), knowledge, data),
   )
   return { pipeline: 'corrective', queryId, steps }
 }
