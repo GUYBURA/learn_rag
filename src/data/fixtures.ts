@@ -1,4 +1,5 @@
 import fixturesJson from './generated/fixtures.json'
+import claimsJson from './source/claims.json'
 import { fail, int, list, num, numbers, point, record, str, strings } from './parse'
 import { corpus, graphSource } from './source'
 import {
@@ -7,6 +8,7 @@ import {
   type ChunkId,
   type ChunkParams,
   type ChunkSize,
+  type Claim,
   type Community,
   type CommunityLevel,
   type Corpus,
@@ -24,6 +26,7 @@ import {
   type ReportId,
   type Strip,
   type StripId,
+  type TriadFixtures,
   type WebPage,
 } from './types'
 
@@ -130,7 +133,46 @@ function parseGraph(raw: unknown, src: Corpus, graph: GraphSource, chunksM: read
   return { entities, relations, edges, levels, reports: graph.reports, partials: graph.partials, reportScores }
 }
 
-export function parseFixtures(raw: unknown, src: Corpus, graph: GraphSource = graphSource): Fixtures {
+// The Triad's scores, lists aligned with `items`, joined to claims.json. Claims sit in text order and match the answer.
+function parseTriad(raw: unknown, claimsRaw: unknown, src: Corpus): TriadFixtures {
+  const r = record(raw, 'fixtures.triad')
+  const items = strings(r.items, 'fixtures.triad.items')
+  const aligned = (value: unknown, path: string) => {
+    const scores = numbers(value, path)
+    if (scores.length !== items.length) fail(path, STALE)
+    return new Map(items.map((id, i) => [id, scores[i] as number]))
+  }
+  const contextRaw = record(r.context, 'fixtures.triad.context')
+  const context = new Map([...src.questions.keys()].map((id) => [id, aligned(contextRaw[id], `fixtures.triad.context.${id}`)] as const))
+  const claimsSource = record(record(claimsRaw, 'claims').claims, 'claims.claims')
+  const claimsScores = record(r.claims, 'fixtures.triad.claims')
+  const answersRaw = record(r.answers, 'fixtures.triad.answers')
+  const claims = new Map<string, readonly Claim[]>()
+  const answers = new Map<string, number>()
+  for (const answer of [...src.answers.values()].flat()) {
+    const path = `claims.claims.${answer.id}`
+    const scores = list(claimsScores[answer.id], `fixtures.triad.claims.${answer.id}`)
+    const mine = list(claimsSource[answer.id], path)
+    if (scores.length !== mine.length) fail(`fixtures.triad.claims.${answer.id}`, STALE)
+    let prev = 0
+    claims.set(
+      answer.id,
+      mine.map((c, i): Claim => {
+        const claim = record(c, `${path}[${i}]`)
+        const start = int(claim.start, `${path}[${i}].start`)
+        const end = int(claim.end, `${path}[${i}].end`)
+        const text = answer.text.slice(start, end)
+        if (start < prev || end <= start || text !== str(claim.quote, `${path}[${i}].quote`)) fail(`${path}[${i}]`, 'claim does not match its answer text; run locate-evidence')
+        prev = end
+        return { start, end, text, scores: aligned(scores[i], `fixtures.triad.claims.${answer.id}[${i}]`) }
+      }),
+    )
+    answers.set(answer.id, num(answersRaw[answer.id], `fixtures.triad.answers.${answer.id}`))
+  }
+  return { context, claims, answers }
+}
+
+export function parseFixtures(raw: unknown, src: Corpus, graph: GraphSource = graphSource, claims: unknown = claimsJson): Fixtures {
   const r = record(raw, 'fixtures')
   const manifest = record(r.manifest, 'fixtures.manifest')
   const chunksRaw = record(r.chunks, 'fixtures.chunks')
@@ -215,7 +257,29 @@ export function parseFixtures(raw: unknown, src: Corpus, graph: GraphSource = gr
     stripScores,
     answerTokens,
     graph: parseGraph(r.graph, src, graph, chunks.M, dim),
+    triad: parseTriad(r.triad, claims, src),
   }
+}
+
+// The judge's score of one context item for one question. A pair without a fixture throws, never scores 0.
+export function getContextScore(data: Fixtures, queryId: string, itemId: string): number {
+  const scores = data.triad.context.get(queryId as QueryId)
+  if (!scores) throw new UnknownQueryError(queryId)
+  const score = scores.get(itemId)
+  if (score === undefined) throw new Error(`no judge score for ${queryId} and context item ${itemId}; run build-fixtures`)
+  return score
+}
+
+export function getClaims(data: Fixtures, answerId: string): readonly Claim[] {
+  const claims = data.triad.claims.get(answerId)
+  if (!claims) throw new Error(`no claims for answer ${answerId}; add them to src/data/source/claims.json`)
+  return claims
+}
+
+export function getAnswerScore(data: Fixtures, answerId: string): number {
+  const score = data.triad.answers.get(answerId)
+  if (score === undefined) throw new Error(`no answer relevance for ${answerId}; run build-fixtures`)
+  return score
 }
 
 // Global search's importance of one report for one question. A pair without a fixture throws, never scores 0.
