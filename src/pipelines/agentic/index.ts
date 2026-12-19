@@ -14,6 +14,7 @@ import type { ContextItem, FlowGraph, Pipeline, Round, Step, StepPayload, Trace 
 import { cosine } from '../../retrieval/cosine'
 import { rankByScore } from '../../retrieval/rank'
 import { buildPrompt, CONTEXT_CHUNKS, docTitle, generate, PRODUCT_TABLE, type Passage } from '../generate'
+import { promptItems, triadNode, triadStep } from '../triad'
 import { LLM_CALLS as NAIVE_LLM_CALLS } from '../naive'
 
 export type AgenticParams = { maxIterations: number }
@@ -32,8 +33,9 @@ export const AGENTIC_STEP_IDS = [
   ...Array.from({ length: MAX_AGENT_ROUNDS }, (_, i) => LOOP_NODES.map((node) => roundStepId(i + 1, node))).flat(),
   'prompt',
   'generate',
+  'triad',
 ] as const
-export type AgenticStepId = 'embed' | RoundStepId | 'prompt' | 'generate'
+export type AgenticStepId = 'embed' | RoundStepId | 'prompt' | 'generate' | 'triad'
 
 // What the agent is told about each tool. The LLM picks from these by name.
 export const TOOLS: readonly { name: ToolName; description: string }[] = [
@@ -55,6 +57,7 @@ const flow: FlowGraph = {
     { id: 'judge', label: 'Judge', group: QUERY },
     { id: 'prompt', label: 'Prompt', group: QUERY },
     { id: 'generate', label: 'Generate', group: QUERY },
+    triadNode(QUERY),
   ],
   edges: [
     { from: 'embed', to: 'act' },
@@ -64,6 +67,7 @@ const flow: FlowGraph = {
     { from: 'judge', to: 'think', label: 'ยังไม่พอ', back: true },
     { from: 'judge', to: 'prompt', label: 'พอแล้ว หรือครบรอบ' },
     { from: 'prompt', to: 'generate' },
+    { from: 'generate', to: 'triad' },
   ],
 }
 
@@ -240,8 +244,9 @@ function run(queryId: string, params: AgenticParams, data: Fixtures): Trace {
   const budgetSpent = rounds.at(-1)?.judgment.enough !== true
   llmCalls += 1 // the LLM writes the answer
   const answer = generate('agentic', queryId, context, data, llmCalls, budgetSpent)
+  const prompt = buildPrompt(query.text, context, data)
   steps.push(
-    { id: 'prompt', nodeId: 'prompt', provenance: 'live', durationMs: 3500, payload: buildPrompt(query.text, context, data) },
+    { id: 'prompt', nodeId: 'prompt', provenance: 'live', durationMs: 3500, payload: prompt },
     {
       id: 'generate',
       nodeId: 'generate',
@@ -249,6 +254,7 @@ function run(queryId: string, params: AgenticParams, data: Fixtures): Trace {
       durationMs: 1500 + answer.tokens.length * REVEAL_MS_PER_TOKEN,
       payload: { ...answer, baseline: { label: 'Naive', llmCalls: NAIVE_LLM_CALLS } },
     },
+    triadStep(queryId, promptItems(prompt.parts), context, data, budgetSpent),
   )
   return { pipeline: 'agentic', queryId, steps }
 }

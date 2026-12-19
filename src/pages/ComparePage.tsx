@@ -2,6 +2,7 @@ import { LayoutGroup } from 'motion/react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { QUESTION_LABELS } from '../content/th/questions'
+import { shareText } from '../content/th/triad'
 import { fixtures } from '../data/fixtures'
 import type { PipelineId } from '../data/types'
 import type { PayloadOf, Trace } from '../engine/types'
@@ -10,6 +11,8 @@ import { corrective } from '../pipelines/corrective'
 import { graph } from '../pipelines/graph'
 import { hybrid } from '../pipelines/hybrid'
 import { naive } from '../pipelines/naive'
+import { triadLegs } from '../retrieval/triad'
+import { formatScore } from '../scenes/motion'
 import { SceneView } from '../scenes/SceneView'
 import { readQuestion, useUrlState } from './PipelinePage'
 
@@ -32,6 +35,12 @@ function readState(params: URLSearchParams): { q: string; a: PipelineId; b: Pipe
   return { q: readQuestion(params), a: isPipeline(a) ? a : 'naive', b: isPipeline(b) ? b : 'graph' }
 }
 
+function payload<K extends 'answer' | 'triad'>(trace: Trace, kind: K): PayloadOf<K> {
+  const step = trace.steps.find((s) => s.payload.kind === kind)
+  if (!step) throw new Error(`${trace.pipeline} has no ${kind} step`)
+  return step.payload as PayloadOf<K>
+}
+
 // What the LLM was given: the prompt, or for Graph global search the partial answers it reduced.
 function context(trace: Trace) {
   const last = trace.steps.findLast((s) => s.payload.kind === 'prompt' || s.payload.kind === 'report-reduce')
@@ -41,7 +50,9 @@ function context(trace: Trace) {
 
 function Side({ id, q, onPick, side }: { id: PipelineId; q: string; onPick: (id: PipelineId) => void; side: 'a' | 'b' }) {
   const trace = useMemo(() => RUNS[id].run(q), [id, q])
-  const answer = trace.steps.at(-1)?.payload as PayloadOf<'answer'>
+  const answer = payload(trace, 'answer')
+  const triad = payload(trace, 'triad')
+  const legs = triadLegs(triad)
   return (
     <LayoutGroup id={`compare-${side}`}>
       <section aria-label={`ฝั่ง ${RUNS[id].label}`} data-testid={`side-${side}`} className="min-w-0 space-y-4">
@@ -71,6 +82,25 @@ function Side({ id, q, onPick, side }: { id: PipelineId; q: string; onPick: (id:
         <div>
           <h2 className="mb-2 text-[17px] font-semibold">คำตอบ</h2>
           <SceneView payload={answer} animate={false} />
+        </div>
+        <div>
+          <h2 className="mb-1 text-[17px] font-semibold">คะแนน RAG Triad</h2>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 text-[15px] tabular-nums" data-testid="triad-scores">
+            <dt>1. ค้นมาตรงเรื่อง <span className="text-[13px] text-mute">context relevance</span></dt>
+            <dd>{shareText(legs.context)}</dd>
+            <dt>2. คำตอบมีหลักฐาน <span className="text-[13px] text-mute">groundedness</span></dt>
+            <dd>{shareText(legs.grounded)}</dd>
+            <dt>3. ตอบตรงคำถาม <span className="text-[13px] text-mute">answer relevance</span></dt>
+            <dd>{formatScore(legs.answer)}</dd>
+            <dt className="text-mute">ข้อมูลที่คำตอบที่ครบต้องใช้</dt>
+            <dd className="text-mute">
+              {triad.evidence.found} จาก {triad.evidence.total} ชิ้น
+            </dd>
+          </dl>
+          <p className="mt-1 text-[13px] text-mute">คนให้คะแนนคือ reranker ไม่ใช่ LLM ดูว่าแต่ละคะแนนมาจากไหนได้ในขั้น RAG Triad</p>
+          <Link to={`/rag/${id}?q=${q}&step=triad`} className="text-[14px] text-accent underline">
+            <span>เปิดขั้น RAG Triad ของ {RUNS[id].label}</span>
+          </Link>
         </div>
         <Link to={`/rag/${id}?q=${q}&step=generate`} className="text-[14px] text-accent underline">
           <span>เปิดทีละขั้นของ {RUNS[id].label}</span>

@@ -564,7 +564,7 @@ themes: themes-all-months [notes.graph] calls=12 <- global L1
 ### `expand`: ขยายไปรอบ entity
 
 - what: จาก entity ตั้งต้น เก็บ relation ที่แตะมัน community ที่มีมันอยู่ และ chunk ที่ relation เหล่านั้นถูกสกัดมา ชิ้นที่แตะ entity ตั้งต้นหลายตัวขึ้นก่อน
-- why: การเดินไปแค่หนึ่งทอดก็ตอบคำถามที่ต้องต่อสองเอกสารได้ เพราะ report ของ community ต่อข้อมูลข้ามเอกสารไว้แล้วตอน indexing ไม่ต้องเดินต่อหลายทอดตอนถาม
+- why: การเดินไปแค่หนึ่งทอดก็ตอบคำถามที่คำตอบอยู่ในสองเอกสารได้ เพราะ report ของ community ต่อข้อมูลข้ามเอกสารไว้แล้วตอน indexing ไม่ต้องเดินต่อหลายทอดตอนถาม
 - words (what + why, ICU segmenter): 68
 - io (q=multi-hop, local, level 0): เข้า: 5 entities ตั้งต้น / ออก: 15 relations · 3 communities · 10 chunks
 

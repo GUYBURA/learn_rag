@@ -8,22 +8,23 @@ import { hybrid } from './hybrid'
 import { naive } from './naive'
 
 // AGENTS.md rule 2: live = computed in the browser, precomputed = computed ahead of time by tools/, scripted = written
-// by hand. This pins the badge of every step to where its data really comes from, so a step cannot be relabelled
+// by hand. The RAG Triad step is live: it counts shares against thresholds in the browser; its scene labels the
+// scripted claims and precomputed scores inside it. This pins the badge of every step to where its data really comes from, so a step cannot be relabelled
 // without this table changing.
 const L = 'live'
 const P = 'precomputed'
 const S = 'scripted'
 const EXPECTED: Record<string, Record<string, Provenance | readonly Provenance[]>> = {
-  naive: { load: S, chunk: P, embed: P, store: P, 'embed-query': P, score: L, 'top-k': L, prompt: L, generate: S },
-  hybrid: { tokenize: P, embed: P, bm25: L, dense: L, 'fuse-rrf': L, rerank: [L, P], 'top-k': L, prompt: L, generate: S }, // rerank: L when off (passes through), P when on
+  naive: { load: S, chunk: P, embed: P, store: P, 'embed-query': P, score: L, 'top-k': L, prompt: L, generate: S, triad: L },
+  hybrid: { tokenize: P, embed: P, bm25: L, dense: L, 'fuse-rrf': L, rerank: [L, P], 'top-k': L, prompt: L, generate: S, triad: L }, // rerank: L when off (passes through), P when on
   corrective: {
     embed: P, retrieve: L, evaluate: P, decide: L, split: P, 'score-strips': P, 'filter-strips': L,
-    rewrite: S, 'web-search': S, 'score-web': P, 'filter-web': L, prompt: L, generate: S,
+    rewrite: S, 'web-search': S, 'score-web': P, 'filter-web': L, prompt: L, generate: S, triad: L,
   },
-  agentic: { embed: P, think: S, act: [L, S], observe: L, judge: S, prompt: L, generate: S }, // act: search_docs is live, the other tools are scripted
+  agentic: { embed: P, think: S, act: [L, S], observe: L, judge: S, prompt: L, generate: S, triad: L }, // act: search_docs is live, the other tools are scripted
   graph: {
     chunks: P, extract: S, merge: P, communities: P, reports: S, // extraction and report text are written by hand; the merge and Leiden run in tools/
-    match: L, expand: L, context: L, prompt: L, map: S, filter: L, reduce: L, generate: S,
+    match: L, expand: L, context: L, prompt: L, map: S, filter: L, reduce: L, generate: S, triad: L,
   },
 }
 

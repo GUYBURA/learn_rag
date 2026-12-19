@@ -8,13 +8,14 @@ import type { FlowGraph, Pipeline, Step, StepPayload, Trace } from '../../engine
 import { cosine } from '../../retrieval/cosine'
 import { rankByScore } from '../../retrieval/rank'
 import { buildPrompt, CONTEXT_CHUNKS, docTitle, generate } from '../generate'
+import { promptItems, triadNode, triadStep } from '../triad'
 
 export type NaiveParams = { chunkSize: ChunkSize; topK: number }
 
 export const TOP_K_RANGE = { min: 1, max: 8 } as const
 export const LLM_CALLS = 1 // Naive calls the LLM once, to write the answer
 
-export const NAIVE_STEP_IDS = ['load', 'chunk', 'embed', 'store', 'embed-query', 'score', 'top-k', 'prompt', 'generate'] as const
+export const NAIVE_STEP_IDS = ['load', 'chunk', 'embed', 'store', 'embed-query', 'score', 'top-k', 'prompt', 'generate', 'triad'] as const
 export type NaiveStepId = (typeof NAIVE_STEP_IDS)[number]
 
 const INDEXING = 'Indexing'
@@ -31,6 +32,7 @@ const flow: FlowGraph = {
     { id: 'top-k', label: 'Top-k', group: QUERY },
     { id: 'prompt', label: 'Prompt', group: QUERY },
     { id: 'generate', label: 'Generate', group: QUERY },
+    triadNode(QUERY),
   ],
   edges: [
     { from: 'load', to: 'chunk' },
@@ -41,6 +43,7 @@ const flow: FlowGraph = {
     { from: 'score', to: 'top-k' },
     { from: 'top-k', to: 'prompt' },
     { from: 'prompt', to: 'generate' },
+    { from: 'generate', to: 'triad' },
   ],
 }
 
@@ -76,6 +79,7 @@ function run(queryId: string, params: NaiveParams, data: Fixtures): Trace {
 
   const rows = ranked.map((r) => ({ id: r.item.id, docTitle: title(data, r.item), text: r.item.text, score: r.score, rank: r.rank }))
   const answer = generate('naive', queryId, context, data, LLM_CALLS)
+  const prompt = buildPrompt(query.text, context, data)
   const step = (id: NaiveStepId, provenance: Step['provenance'], durationMs: number, payload: StepPayload): Step => ({
     id,
     nodeId: id,
@@ -131,8 +135,9 @@ function run(queryId: string, params: NaiveParams, data: Fixtures): Trace {
       rows,
       cut: { k: params.topK, param: 'top-k', to: 'llm' },
     }),
-    step('prompt', 'live', 3500, buildPrompt(query.text, context, data)),
+    step('prompt', 'live', 3500, prompt),
     step('generate', 'scripted', 1500 + answer.tokens.length * REVEAL_MS_PER_TOKEN, answer),
+    triadStep(queryId, promptItems(prompt.parts), context, data),
   ]
   return { pipeline: 'naive', queryId, steps }
 }

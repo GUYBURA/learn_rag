@@ -5,6 +5,7 @@ import type { CorrectiveStepId } from '../../pipelines/corrective'
 import { RETRIEVE_K, STRIP_FILTER } from '../../pipelines/corrective'
 import type { PayloadOf, StepPayload } from '../../engine/types'
 import { explanation, int, kind, type Explanation } from './explain'
+import { triadContent } from './triad'
 import { naiveContent } from './naive'
 
 const ACTION_NAME = { correct: 'Correct', incorrect: 'Incorrect', ambiguous: 'Ambiguous' } as const
@@ -130,4 +131,5 @@ export const correctiveContent: Record<CorrectiveStepId, Explanation> = {
     why: 'ดูจำนวนครั้งที่เรียก LLM ด้วย ทางที่ค้นเว็บต้องเรียกเพิ่มเพื่อเขียนคำค้น ส่วน evaluator เป็นโมเดลขนาดเล็กที่ไม่นับเป็น LLM กดปุ่ม เทียบ ด้านบนเพื่อวางคำตอบคู่กับ pipeline อื่น เช่น Naive',
     io: naiveContent.generate.io,
   }),
+  triad: triadContent,
 }

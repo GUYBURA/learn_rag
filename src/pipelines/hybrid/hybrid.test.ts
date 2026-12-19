@@ -62,6 +62,7 @@ describe('hybrid run()', () => {
       'top-k': 'live',
       prompt: 'live',
       generate: 'scripted',
+      triad: 'live',
     })
     expect(provenance(false).rerank).toBe('live')
   })
@@ -163,7 +164,7 @@ describe('hybrid run()', () => {
 
   it('lasts long enough for the typing reveal of the answer and the formula reveal of the merge', () => {
     const trace = run('themes', { perRetriever: 10 })
-    expect(trace.steps.at(-1)?.durationMs).toBeGreaterThan(payload(trace, 'generate', 'answer').tokens.length * 80)
+    expect(trace.steps.find((s) => s.id === 'generate')?.durationMs).toBeGreaterThan(payload(trace, 'generate', 'answer').tokens.length * 80)
     const fuse = trace.steps.find((s) => s.id === 'fuse-rrf')
     expect(fuse?.durationMs).toBeGreaterThan((0.5 + payload(trace, 'fuse-rrf', 'fusion').rows.length * 0.2) * 1000)
   })

@@ -29,8 +29,8 @@ const ON: Record<Action, CorrectiveParams> = {
 }
 
 const PATH: Record<Action, string[]> = {
-  correct: ['embed', 'retrieve', 'evaluate', 'decide', 'split', 'score-strips', 'filter-strips', 'prompt', 'generate'],
-  incorrect: ['embed', 'retrieve', 'evaluate', 'decide', 'rewrite', 'web-search', 'score-web', 'filter-web', 'prompt', 'generate'],
+  correct: ['embed', 'retrieve', 'evaluate', 'decide', 'split', 'score-strips', 'filter-strips', 'prompt', 'generate', 'triad'],
+  incorrect: ['embed', 'retrieve', 'evaluate', 'decide', 'rewrite', 'web-search', 'score-web', 'filter-web', 'prompt', 'generate', 'triad'],
   ambiguous: [...CORRECTIVE_STEP_IDS],
 }
 
@@ -99,6 +99,7 @@ describe('corrective run()', () => {
       'filter-web': 'live',
       prompt: 'live',
       generate: 'scripted',
+      triad: 'live',
     })
   })
 
@@ -218,6 +219,6 @@ describe('corrective run()', () => {
 
   it('lasts long enough for the typing reveal of the answer', () => {
     const trace = run('not-in-corpus')
-    expect(trace.steps.at(-1)?.durationMs).toBeGreaterThan(payload(trace, 'generate', 'answer').tokens.length * 80)
+    expect(trace.steps.find((s) => s.id === 'generate')?.durationMs).toBeGreaterThan(payload(trace, 'generate', 'answer').tokens.length * 80)
   })
 })

@@ -30,9 +30,23 @@ export function bestSupport(scores: ReadonlyMap<string, number>, context: readon
   return best
 }
 
-export function groundedness(claims: readonly ReadonlyMap<string, number>[], context: readonly string[], threshold: number): Share {
-  return share(
-    claims.map((c) => bestSupport(c, context)?.score ?? 0),
-    threshold,
-  )
+// The three legs, live from the judge's scores: shares against the thresholds, and the answer's score as is.
+// A claim with no context to check against counts as unsupported.
+export function triadLegs(p: {
+  thresholds: { context: number; claim: number }
+  context: readonly { score: number }[]
+  claims: readonly { best: { score: number } | null }[]
+  answerScore: number
+}): { context: Share; grounded: Share; answer: number } {
+  return {
+    context: share(
+      p.context.map((c) => c.score),
+      p.thresholds.context,
+    ),
+    grounded: share(
+      p.claims.map((c) => c.best?.score ?? 0),
+      p.thresholds.claim,
+    ),
+    answer: p.answerScore,
+  }
 }

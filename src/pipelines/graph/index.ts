@@ -16,6 +16,7 @@ import { cosine } from '../../retrieval/cosine'
 import { expandRelations, fitCount, rankCommunities, rankSources } from '../../retrieval/graph'
 import { rankByScore } from '../../retrieval/rank'
 import { docTitle, generate, PROMPT_INSTRUCTION, promptText, type Passage } from '../generate'
+import { promptItems, triadNode, triadStep } from '../triad'
 import { LLM_CALLS as NAIVE_LLM_CALLS } from '../naive'
 
 export const MODES = ['local', 'global'] as const
@@ -40,8 +41,8 @@ const NAIVE_INDEXING_CALLS = 0 // Naive embeds chunks; no LLM reads them
 
 export const INDEXING_STEP_IDS = ['chunks', 'extract', 'merge', 'communities', 'reports'] as const
 export const GRAPH_STEP_IDS = {
-  local: [...INDEXING_STEP_IDS, 'match', 'expand', 'context', 'prompt', 'generate'],
-  global: [...INDEXING_STEP_IDS, 'map', 'filter', 'reduce', 'generate'],
+  local: [...INDEXING_STEP_IDS, 'match', 'expand', 'context', 'prompt', 'generate', 'triad'],
+  global: [...INDEXING_STEP_IDS, 'map', 'filter', 'reduce', 'generate', 'triad'],
 } as const
 export type GraphStepId = (typeof GRAPH_STEP_IDS)[Mode][number]
 
@@ -63,6 +64,7 @@ const flow: FlowGraph = {
     { id: 'filter', label: 'Filter', group: QUERY },
     { id: 'reduce', label: 'Reduce', group: QUERY },
     { id: 'generate', label: 'Generate', group: QUERY },
+    triadNode(QUERY),
   ],
   edges: [
     { from: 'chunks', to: 'extract' },
@@ -78,6 +80,7 @@ const flow: FlowGraph = {
     { from: 'map', to: 'filter' },
     { from: 'filter', to: 'reduce' },
     { from: 'reduce', to: 'generate' },
+    { from: 'generate', to: 'triad' },
   ],
   note: 'local และ global ใช้ดัชนีเดียวกัน แต่ละครั้งเดินได้ทางเดียว เลือกทางที่ปุ่ม search ด้านบน',
 }
@@ -251,6 +254,7 @@ function run(queryId: string, params: GraphParams, data: Fixtures): Trace {
       }),
       step('prompt', 'live', 3500, { kind: 'prompt', parts: promptParts, chars: promptText(promptParts).length }),
       step('generate', 'scripted', 1500 + answer.tokens.length * REVEAL_MS_PER_TOKEN, { ...answer, baseline: { label: 'Naive', llmCalls: NAIVE_LLM_CALLS } }),
+      triadStep(queryId, promptItems(promptParts), context, data),
     )
     return { pipeline: 'graph', queryId, steps }
   }
@@ -314,6 +318,13 @@ function run(queryId: string, params: GraphParams, data: Fixtures): Trace {
       chars: partials.reduce((sum, p) => sum + p.text.length, 0) + query.text.length,
     }),
     step('generate', 'scripted', 1500 + answer.tokens.length * REVEAL_MS_PER_TOKEN, { ...answer, baseline: { label: 'Naive', llmCalls: NAIVE_LLM_CALLS } }),
+    // Global search's LLM reads the reports, through the partial answers mapped from them
+    triadStep(
+      queryId,
+      kept.map(({ item }) => ({ id: item.report.id, title: item.report.title, text: item.report.text })),
+      context,
+      data,
+    ),
   )
   return { pipeline: 'graph', queryId, steps }
 }

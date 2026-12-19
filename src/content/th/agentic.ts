@@ -6,6 +6,7 @@
 import type { AgenticStepId, LoopNode, RoundStepId } from '../../pipelines/agentic'
 import { AGENTIC_STEP_IDS } from '../../pipelines/agentic'
 import { explanation, int, kind, type Explanation } from './explain'
+import { triadContent } from './triad'
 import { naiveContent } from './naive'
 
 const LOOP: Record<LoopNode, { title: string; what: string; why: string; io: Explanation['io'] }> = {
@@ -104,7 +105,8 @@ const OUTSIDE = {
       }
     },
   }),
-} satisfies Record<'embed' | 'prompt' | 'generate', Explanation>
+  triad: triadContent,
+} satisfies Record<'embed' | 'prompt' | 'generate' | 'triad', Explanation>
 
 export const agenticContent = Object.fromEntries(
   AGENTIC_STEP_IDS.map((id) => [id, id in OUTSIDE ? OUTSIDE[id as keyof typeof OUTSIDE] : roundContent(id as RoundStepId)]),

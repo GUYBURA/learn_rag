@@ -49,6 +49,7 @@ describe('naive run()', () => {
       'top-k': 'live',
       prompt: 'live',
       generate: 'scripted',
+      triad: 'live',
     })
   })
 
@@ -85,7 +86,7 @@ describe('naive run()', () => {
   })
 
   it('lasts long enough for the typing reveal of the answer', () => {
-    const generate = run('themes', 'L', 8).steps.at(-1)
+    const generate = run('themes', 'L', 8).steps.find((s) => s.id === 'generate')
     expect(generate?.durationMs).toBeGreaterThan(payload(run('themes', 'L', 8), 'generate', 'answer').tokens.length * 80)
   })
 })
