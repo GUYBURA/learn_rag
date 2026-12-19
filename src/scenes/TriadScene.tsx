@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { TypeTag } from '../components/badges'
 import { shareText } from '../content/th/triad'
-import { triadLegs, type Share } from '../retrieval/triad'
+import { contextLowDespiteEvidence, triadLegs, type Share } from '../retrieval/triad'
 import { formatScore, useTempo, type SceneProps } from './motion'
 
 const LEG_SECS = 2.2 // one leg at a time: each starts when the one before it has finished
@@ -56,6 +56,7 @@ function Leg(props: {
   result: string
   threshold?: number
   formula: string
+  note?: ReactNode
   tempo: Tempo
   children: ReactNode
 }) {
@@ -96,6 +97,7 @@ function Leg(props: {
       <p className="mt-1.5 rounded-md bg-faint px-3 py-1.5 text-[14px] tabular-nums" data-testid={`${id}-formula`}>
         {props.formula}
       </p>
+      {props.note}
       <p className="mt-1 text-[14px]">
         <span className="font-semibold">ถ้าข้อนี้ต่ำ แปลว่า</span> {props.ifLow}
       </p>
@@ -148,10 +150,17 @@ export function TriadScene({ payload, animate, speed }: SceneProps<'triad'>) {
         term="Context relevance"
         how="ให้คะแนนคำถามคู่กับ context ทีละชิ้น"
         rule={`ชิ้นที่ได้ ${thresholds.context.toFixed(2)} ขึ้นไปนับว่าตรงเรื่อง (จุดทึบ) ต่ำกว่านั้นนับว่าไม่ตรง (จุดกลวง) · ${line}`}
-        ifLow="ขั้นค้นหาหยิบข้อมูลผิดเรื่องมาให้ LLM"
+        ifLow="มักเป็นเพราะขั้นค้นหาหยิบข้อมูลผิดเรื่องมา แต่ reranker ดูทีละชิ้น ชิ้นที่ช่วยตอบได้เฉพาะเมื่อรวมกับชิ้นอื่นจึงได้คะแนนต่ำได้"
         result={shareText(legs.context)}
         threshold={thresholds.context}
         formula={`ตรงเรื่อง ${of(legs.context, 'ชิ้น')}`}
+        note={
+          contextLowDespiteEvidence(legs.context, evidence) && (
+            <p className="mt-1.5 rounded-md border border-line px-3 py-1.5 text-[14px]" data-testid="context-caveat">
+              รอบนี้ข้อ 1 ต่ำทั้งที่ context มีหลักฐานที่คำตอบต้องใช้ครบ เพราะมีชิ้นที่ติดมาแต่ไม่ได้ใช้ หรือชิ้นที่ช่วยตอบได้เฉพาะเมื่อรวมกับชิ้นอื่น
+            </p>
+          )
+        }
         tempo={tempo}
       >
         {payload.context.length === 0 ? (

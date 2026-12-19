@@ -11,7 +11,7 @@ import { graph } from '../pipelines/graph'
 import { hybrid } from '../pipelines/hybrid'
 import { naive } from '../pipelines/naive'
 import { TRIAD_STEP_ID } from '../pipelines/triad'
-import { TRIAD_THRESHOLDS, triadLegs } from '../retrieval/triad'
+import { contextLowDespiteEvidence, TRIAD_THRESHOLDS, triadLegs } from '../retrieval/triad'
 import { fixtures } from './fixtures'
 
 const RUNS: { label: string; trace: (q: string) => Trace }[] = [
@@ -95,5 +95,17 @@ describe('RAG Triad lessons', () => {
       const r = triadRun(label, 'battery')
       if (r.triad.answer === correct) expect(r.legs.grounded.score, label).toBe(1)
     }
+  })
+
+  it('context relevance can be low while every span the answer needs is in the context, and the scene says why', () => {
+    // themes: each ticket alone looks unrelated to "what do customers complain about most"; together they answer it
+    for (const label of ['naive L k8', 'graph global']) {
+      const r = triadRun(label, 'themes')
+      expect(r.verdict, label).toBe('correct')
+      expect(contextLowDespiteEvidence(r.legs.context, r.triad.evidence), label).toBe(true)
+    }
+    // Naive on not-in-corpus retrieved the wrong topic: low, with no evidence to excuse it
+    const wrong = triadRun('naive', 'not-in-corpus')
+    expect(contextLowDespiteEvidence(wrong.legs.context, wrong.triad.evidence)).toBe(false)
   })
 })

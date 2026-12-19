@@ -50,3 +50,10 @@ export function triadLegs(p: {
     answer: p.answerScore,
   }
 }
+
+// Context relevance judges each item alone, so it can be low while the context holds every span the full answer
+// needs: items that carry the answer only together with others, or items that came along unused. The scene says so
+// when it happens, so a low share is not read as "retrieval failed".
+export function contextLowDespiteEvidence(context: Share, evidence: { found: number; total: number }): boolean {
+  return context.score !== null && context.score < 0.5 && evidence.total > 0 && evidence.found === evidence.total
+}
